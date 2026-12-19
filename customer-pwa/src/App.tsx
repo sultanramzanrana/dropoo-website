@@ -12,6 +12,7 @@ type Vendor = {
   time: string;
   commission: string;
   items: MenuItem[];
+  status?: string; orderable?: boolean; orderabilityMessage?: string;
 };
 type CartLine = { vendorId: string; vendorName: string; vendorType: VendorType; name: string; price: number; qty: number };
 type Quote = { serviceFeePaisa: number; deliveryFeePaisa: number; salesTaxPaisa: number; salesTaxRateBps: number; withholdingTaxPaisa: number; totalPaisa: number; vendorNetPaisa: number; riderFloorPayPaisa: number };
@@ -22,7 +23,7 @@ const categories = ['Sab', 'Home Kitchen', 'Meal Plan', 'Bakery'];
 const fallbackVendors: Vendor[] = [
   {
     id: 'hadia-kitchen', name: "Hadia's Kitchen", vendorType: 'home_kitchen', typeLabel: 'Home Kitchen', publicArea: 'J2 Johar Town', rating: 4.9, time: '35–45 min', commission: '8%',
-    items: [
+    status: 'verifying', orderable: false, orderabilityMessage: 'Abhi approved nahi — order nahi ho sakta', items: [
       { name: 'Chicken Biryani', price: 450, note: 'Friday special, raita included' },
       { name: 'Daal Chawal Thali', price: 380, note: 'Ghar jaisa halka khana' },
       { name: 'Weekly Lunch Plan', price: 2400, note: '6 lunch, student/office friendly' },
@@ -30,14 +31,14 @@ const fallbackVendors: Vendor[] = [
   },
   {
     id: 'homely-bites', name: 'Homely Bites', vendorType: 'home_kitchen', typeLabel: 'Home Kitchen', publicArea: 'Johar Town', rating: 4.8, time: '30–40 min', commission: '8%',
-    items: [
+    status: 'verifying', orderable: false, orderabilityMessage: 'Abhi approved nahi — order nahi ho sakta', items: [
       { name: 'Ghar Ki Roti Sabzi', price: 350, note: 'Roz ka fresh menu' },
       { name: 'Chicken Qorma Meal', price: 620, note: 'Family dinner pack option' },
     ],
   },
   {
     id: 'crumbs-bakers', name: 'Crumbs The Bakers', vendorType: 'bakery', typeLabel: 'Bakery', publicArea: 'Johar Town', rating: 4.9, time: 'Pre-order', commission: '8%',
-    items: [
+    status: 'verifying', orderable: false, orderabilityMessage: 'Abhi approved nahi — order nahi ho sakta', items: [
       { name: 'Sourdough Loaf', price: 850, note: 'Fresh-to-order' },
       { name: 'Banana Bread', price: 650, note: 'Tea time favourite' },
     ],
@@ -92,11 +93,18 @@ export default function App() {
 
   const foodTotal = cart.reduce((sum, line) => sum + line.price * line.qty, 0);
   const primaryVendor = cart[0];
+  const primaryOrderable = vendors.find((v) => v.id === primaryVendor?.vendorId)?.orderable === true;
 
   useEffect(() => {
     fetch(`${API_URL}/api/v1/customer/vendors`)
       .then((response) => response.ok ? response.json() : Promise.reject(new Error('API offline')))
-      .then(() => setApiStatus('online'))
+      .then((data) => {
+        setApiStatus('online');
+        if (Array.isArray(data.data)) setVendors((current) => current.map((v) => {
+          const live = data.data.find((x: any) => x.id === v.id);
+          return live ? { ...v, status: live.status, orderable: live.orderable === true, orderabilityMessage: live.orderability?.message } : v;
+        }));
+      })
       .catch(() => setApiStatus('fallback'));
   }, []);
 
@@ -267,12 +275,13 @@ export default function App() {
             <div className="card-body">
               <div className="vendor-head"><div><h2>{vendor.name}</h2><p>{vendor.publicArea} · {vendor.time}</p></div><span className="rating">★ {vendor.rating}</span></div>
               <p className="commission">Vendor commission {vendor.commission} · forced discount nahi</p>
+              <p className="commission">{vendor.orderable ? '✓ Approved · order ho sakta hai' : `⛔ Not orderable: ${vendor.orderabilityMessage ?? 'Vendor approved/open nahi hai'}`}</p>
               <ul className="menu-list">
                 {vendor.items.map((item) => (
                   <li key={item.name}>
                     <div><strong>{item.name}</strong><small>{item.note}</small></div>
                     <span>{moneyFromRupees(item.price)}</span>
-                    <button onClick={() => addItem(vendor, item)}>Add</button>
+                    <button disabled={!vendor.orderable} onClick={() => addItem(vendor, item)}>{vendor.orderable ? 'Add' : 'Band hai'}</button>
                   </li>
                 ))}
               </ul>
@@ -330,7 +339,7 @@ export default function App() {
             <label>Area<input required value={form.area} onChange={(event) => setForm({ ...form, area: event.target.value })} /></label>
           </div>
           <label>Poora address<textarea required value={form.address} onChange={(event) => setForm({ ...form, address: event.target.value })} placeholder="House, street, landmark" /></label>
-          <button className="primary" disabled={orderState === 'sending' || cart.length === 0}>{orderState === 'sending' ? 'Order bhej rahe hain…' : 'COD payment confirm karo'}</button>
+          <button className="primary" disabled={orderState === 'sending' || cart.length === 0 || !primaryOrderable}>{!primaryOrderable ? 'Vendor approved nahi — order band hai' : orderState === 'sending' ? 'Order bhej rahe hain…' : 'COD payment confirm karo'}</button>
           {orderState === 'msr96' && (
             <div className="message" role="dialog" aria-label="MSR 4096 payment approval">
               <strong>MSR 4096 payment approval</strong>

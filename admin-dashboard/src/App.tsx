@@ -80,6 +80,7 @@ export default function App() {
   const [loginMessage, setLoginMessage] = useState(token ? 'Admin token saved hai.' : 'Backend data ke liye admin login karo; warna prototype data.');
   const [backendPayouts, setBackendPayouts] = useState<any[] | null>(null);
   const [backendDisputes, setBackendDisputes] = useState<any[] | null>(null);
+  const [backendVendors, setBackendVendors] = useState<any[] | null>(null);
   const [recon, setRecon] = useState<any[] | null>(null);
   const [dashboard, setDashboard] = useState<any>(null);
   const [roleView, setRoleView] = useState<RoleView>('admin');
@@ -101,7 +102,7 @@ export default function App() {
   const loadBackend = async (value = token) => {
     if (!value) { setApiStatus('fallback'); return; }
     try {
-      const [ordersData, dash, payoutData, disputeData, reconData, taxData, feeData] = await Promise.all([
+      const [ordersData, dash, payoutData, disputeData, reconData, taxData, feeData, vendorData] = await Promise.all([
         api('/api/v1/admin/orders', {}, value),
         api('/api/v1/admin/dashboard', {}, value),
         api('/api/v1/admin/payouts', {}, value),
@@ -109,7 +110,9 @@ export default function App() {
         api('/api/v1/admin/cod-reconciliation', {}, value),
         api('/api/v1/admin/tax-config', {}, value),
         api('/api/v1/admin/fee-rules', {}, value),
+        api('/api/v1/admin/vendors', {}, value),
       ]);
+      setBackendVendors(vendorData.data ?? []);
       setTaxConfig(taxData.data); setRates(feeData.rates);
       if (taxData.data) setTaxForm({
         praCash: String(taxData.data.praRestaurantSalesTax.cashOrCodRateBps / 100),
@@ -178,6 +181,16 @@ export default function App() {
     } catch (error) {
       setLoginMessage(error instanceof Error ? error.message : 'Confirm failed');
     }
+  };
+
+  const setVendorStatus = async (vendor: any, status: string) => {
+    if (!token) { setLoginMessage('Vendor approve/suspend ke liye admin login karo.'); return; }
+    if (!window.confirm(`MSR 4096 approval: vendor ${vendor.name} ko ${status} karna high-risk hai. Device + fingerprint lazmi hai. Prototype approval simulate karun?`)) return;
+    try {
+      await api(`/api/v1/admin/vendors/${vendor.id}`, { method: 'PATCH', headers: { 'x-msr96-approval': 'prototype-approved' }, body: JSON.stringify({ status, isOpen: status === 'approved', reason: `Admin ${status} from dashboard` }) });
+      setLoginMessage(`Vendor ${vendor.name}: ${status} (MSR 4096 + audit).`);
+      await loadBackend();
+    } catch (error) { setLoginMessage(error instanceof Error ? error.message : 'Vendor status failed'); }
   };
 
   const generatePayouts = async () => {
@@ -407,8 +420,15 @@ export default function App() {
             <h2>Vendor / rider ready?</h2>
             <div className="row"><span>Home kitchens<small>CNIC, kitchen photo, menu, payout account</small></span><strong>12 pending</strong></div>
             <div className="row"><span>Riders<small>CNIC, licence, vehicle, guarantor</small></span><strong>6 pending</strong></div>
-            <div className="row"><span>Approved vendors<small>Public launch gate: 10 ready</small></span><strong>0 seeded</strong></div>
-            <p className="muted">Research prospects approved nahi hain. Onboarding Sultan approval ke baad hoga.</p>
+            <div className="row"><span>Approved vendors<small>Public launch gate: 10 ready · sirf approved+open+active branch order lega</small></span><strong>{backendVendors ? backendVendors.filter((v) => v.orderable).length : 0} orderable</strong></div>
+            {(backendVendors ?? []).map((v) => (
+              <div className="row" key={v.id}><span>{v.name}<small>{v.status} · {v.orderable ? 'orderable' : v.orderability?.message ?? 'not orderable'}</small></span>
+                {v.status !== 'approved'
+                  ? <button className="small" onClick={() => void setVendorStatus(v, 'approved')}>Approve (96)</button>
+                  : <button className="small" onClick={() => void setVendorStatus(v, 'suspended')}>Suspend (96)</button>}
+              </div>
+            ))}
+            <p className="muted">Research prospects approved nahi hain. Approve/suspend sirf admin, MSR 4096 + audit ke sath. Onboarding Sultan approval ke baad hoga.</p>
           </article>
 
           <article className="panel" id="disputes">
