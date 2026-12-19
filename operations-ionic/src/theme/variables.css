@@ -1,0 +1,234 @@
+:root {
+  --ion-color-primary: #0f5132;
+  --ion-color-primary-rgb: 15, 81, 50;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-shade: #0d472c;
+  --ion-color-primary-tint: #276243;
+  --ion-background-color: #fffaf0;
+  --ion-text-color: #1f2933;
+}
+
+.app-content {
+  --background: linear-gradient(180deg, #fff7e6 0%, #fffaf0 42%, #f4fbf5 100%);
+}
+
+.brand-icon {
+  font-size: 24px;
+  margin-left: 16px;
+}
+
+.screen-stack {
+  width: min(100%, 920px);
+  margin: 0 auto;
+  display: grid;
+  gap: 16px;
+  padding-bottom: 8px;
+}
+
+.hero-panel,
+.hero-card {
+  border-radius: 24px;
+  box-shadow: 0 16px 38px rgba(15, 81, 50, 0.15);
+}
+
+.hero-panel {
+  padding: 24px;
+  color: #ffffff;
+  background: radial-gradient(circle at top right, rgba(255, 193, 7, 0.42), transparent 34%), linear-gradient(135deg, #0f5132, #157347 58%, #0b3d27);
+}
+
+.hero-panel h1 {
+  margin: 6px 0 10px;
+  font-size: clamp(30px, 7vw, 52px);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+}
+
+.hero-panel p {
+  max-width: 640px;
+  line-height: 1.55;
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.88;
+}
+
+.trust-row,
+.chip-row,
+.badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.trust-row span {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.vendor-card,
+.checkout-card {
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 10px 28px rgba(31, 41, 51, 0.08);
+}
+
+.vendor-banner {
+  min-height: 92px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  color: #ffffff;
+  background: linear-gradient(135deg, rgba(15, 81, 50, 0.94), rgba(255, 143, 0, 0.82));
+}
+
+.vendor-banner span {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.price-row,
+.toggle-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: center;
+  padding: 9px 0;
+  border-bottom: 1px solid rgba(31, 41, 51, 0.08);
+}
+
+.total-row {
+  margin: 8px 0 14px;
+  padding-top: 14px;
+  border-top: 2px solid rgba(15, 81, 50, 0.18);
+  border-bottom: 0;
+  font-size: 18px;
+}
+
+.success-box {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid rgba(15, 81, 50, 0.18);
+  border-radius: 16px;
+  background: #eef8f1;
+}
+
+.timeline {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 11px;
+  text-align: center;
+}
+
+.timeline li {
+  padding: 8px 4px;
+  border-radius: 999px;
+  background: #e5e7eb;
+  color: #52616b;
+  font-weight: 700;
+}
+
+.timeline li.done {
+  background: #0f5132;
+  color: #ffffff;
+}
+
+.timeline li.active {
+  background: #ffc107;
+  color: #1f2933;
+}
+
+.quote-box {
+  display: grid;
+  gap: 6px;
+  margin: 16px 0;
+  padding: 14px;
+  border-radius: 16px;
+  background: #eef8f1;
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.stat-grid div {
+  padding: 14px;
+  border-radius: 16px;
+  background: #eef8f1;
+}
+
+.stat-grid strong,
+.stat-grid span {
+  display: block;
+}
+
+.stat-grid strong {
+  font-size: 20px;
+}
+
+.stat-grid span,
+.muted {
+  color: #52616b;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.stat-grid span {
+  margin-top: 4px;
+}
+
+.admin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.safety-note {
+  width: min(100%, 920px);
+  margin: 0 auto;
+  color: #52616b;
+  font-size: 13px;
+  text-align: center;
+  padding: 18px 8px 32px;
+}
+
+@media (max-width: 560px) {
+  .hero-panel {
+    padding: 20px;
+  }
+
+  .timeline {
+    grid-template-columns: 1fr;
+    text-align: left;
+  }
+
+  .vendor-banner {
+    min-height: 76px;
+  }
+}
