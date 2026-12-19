@@ -18,27 +18,27 @@ type CartLine = { vendorId: string; vendorName: string; vendorType: VendorType; 
 type Quote = { serviceFeePaisa: number; deliveryFeePaisa: number; salesTaxPaisa: number; salesTaxRateBps: number; withholdingTaxPaisa: number; totalPaisa: number; vendorNetPaisa: number; riderFloorPayPaisa: number };
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:4000';
-const categories = ['Sab', 'Home Kitchen', 'Meal Plan', 'Bakery'];
+const categories = ['All', 'Home Kitchen', 'Meal Plan', 'Bakery'];
 
 const fallbackVendors: Vendor[] = [
   {
     id: 'hadia-kitchen', name: "Hadia's Kitchen", vendorType: 'home_kitchen', typeLabel: 'Home Kitchen', publicArea: 'J2 Johar Town', rating: 4.9, time: '35–45 min', commission: '8%',
-    status: 'verifying', orderable: false, orderabilityMessage: 'Abhi approved nahi — order nahi ho sakta', items: [
+    status: 'verifying', orderable: false, orderabilityMessage: 'Not approved yet — ordering is closed', items: [
       { name: 'Chicken Biryani', price: 450, note: 'Friday special, raita included' },
-      { name: 'Daal Chawal Thali', price: 380, note: 'Ghar jaisa halka khana' },
+      { name: 'Lentil and Rice Thali', price: 380, note: 'Light home-style meal' },
       { name: 'Weekly Lunch Plan', price: 2400, note: '6 lunch, student/office friendly' },
     ],
   },
   {
     id: 'homely-bites', name: 'Homely Bites', vendorType: 'home_kitchen', typeLabel: 'Home Kitchen', publicArea: 'Johar Town', rating: 4.8, time: '30–40 min', commission: '8%',
-    status: 'verifying', orderable: false, orderabilityMessage: 'Abhi approved nahi — order nahi ho sakta', items: [
-      { name: 'Ghar Ki Roti Sabzi', price: 350, note: 'Roz ka fresh menu' },
+    status: 'verifying', orderable: false, orderabilityMessage: 'Not approved yet — ordering is closed', items: [
+      { name: 'Home Roti and Vegetables', price: 350, note: 'Fresh daily menu' },
       { name: 'Chicken Qorma Meal', price: 620, note: 'Family dinner pack option' },
     ],
   },
   {
     id: 'crumbs-bakers', name: 'Crumbs The Bakers', vendorType: 'bakery', typeLabel: 'Bakery', publicArea: 'Johar Town', rating: 4.9, time: 'Pre-order', commission: '8%',
-    status: 'verifying', orderable: false, orderabilityMessage: 'Abhi approved nahi — order nahi ho sakta', items: [
+    status: 'verifying', orderable: false, orderabilityMessage: 'Not approved yet — ordering is closed', items: [
       { name: 'Sourdough Loaf', price: 850, note: 'Fresh-to-order' },
       { name: 'Banana Bread', price: 650, note: 'Tea time favourite' },
     ],
@@ -74,10 +74,10 @@ export default function App() {
   const [vendors, setVendors] = useState<Vendor[]>(fallbackVendors);
   const [apiStatus, setApiStatus] = useState<'checking' | 'online' | 'fallback'>('checking');
   const [query, setQuery] = useState('');
-  const [category, setCategory] = useState('Sab');
+  const [category, setCategory] = useState('All');
   const [cart, setCart] = useState<CartLine[]>([
     { vendorId: 'hadia-kitchen', vendorName: "Hadia's Kitchen", vendorType: 'home_kitchen', name: 'Chicken Biryani', price: 450, qty: 2 },
-    { vendorId: 'hadia-kitchen', vendorName: "Hadia's Kitchen", vendorType: 'home_kitchen', name: 'Daal Chawal Thali', price: 380, qty: 1 },
+    { vendorId: 'hadia-kitchen', vendorName: "Hadia's Kitchen", vendorType: 'home_kitchen', name: 'Lentil and Rice Thali', price: 380, qty: 1 },
   ]);
   const [quote, setQuote] = useState<Quote>(() => localQuote(1280));
   const [form, setForm] = useState({ name: '', phone: '', block: 'J', area: 'Johar Town', address: '' });
@@ -128,7 +128,7 @@ export default function App() {
   }, [foodTotal, primaryVendor?.vendorType]);
 
   const filtered = useMemo(() => vendors.filter((vendor) => {
-    const matchesCategory = category === 'Sab' || vendor.typeLabel === category || vendor.items.some((item) => item.name.toLowerCase().includes(category.toLowerCase()));
+    const matchesCategory = category === 'All' || vendor.typeLabel === category || vendor.items.some((item) => item.name.toLowerCase().includes(category.toLowerCase()));
     const text = `${vendor.name} ${vendor.typeLabel} ${vendor.publicArea} ${vendor.items.map((item) => item.name).join(' ')}`.toLowerCase();
     return matchesCategory && text.includes(query.toLowerCase());
   }), [vendors, category, query]);
@@ -165,19 +165,19 @@ export default function App() {
       if (!response.ok) throw new Error(data?.error?.message ?? 'Order failed');
       setOrderState('placed');
       setLastOrderId(data.id ?? '');
-      setOrderMessage(`${data.orderNumber} placed. MSR 4096 payment approval ke baad order final hua; in-app confirmation ke baad kitchen cooking start karega.${data.deliveryOtpDemo ? ` Demo delivery OTP: ${data.deliveryOtpDemo}` : ''}`);
+      setOrderMessage(`${data.orderNumber} placed. Order confirmed after MSR 4096 payment approval; the kitchen starts cooking after in-app confirmation.${data.deliveryOtpDemo ? ` Demo delivery OTP: ${data.deliveryOtpDemo}` : ''}`);
       if (token) void loadHistory(token);
       setIdempotencyKey(crypto.randomUUID());
     } catch (error) {
       setOrderState('error');
-      setOrderMessage(error instanceof Error ? `${error.message} Backend online ho to dobara try karo, duplicate order nahi banega.` : 'Order nahi gaya. Dobara try karo.');
+      setOrderMessage(error instanceof Error ? `${error.message} Try again when the backend is online; no duplicate order will be created.` : 'Order did not go through. Please try again.');
     }
   };
 
   const authHeaders = (value = token) => ({ 'Content-Type': 'application/json', Authorization: `Bearer ${value}` });
 
   const requestOtp = async () => {
-    setOtpMessage('OTP bhej rahe hain…');
+    setOtpMessage('Sending login code…');
     try {
       const response = await fetch(`${API_URL}/api/v1/auth/otp/request`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -185,7 +185,7 @@ export default function App() {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data?.error?.message ?? 'OTP request failed');
-      setOtpMessage('Login code bheja gaya hai (dev mode mein backend console dekho). Pilot mein Google/email login hoga, WhatsApp/SMS nahi.');
+      setOtpMessage('Login code sent (in dev mode, check the backend console). The pilot will use Google/email login, with no WhatsApp or SMS.');
     } catch (error) {
       setOtpMessage(error instanceof Error ? error.message : 'OTP request failed');
     }
@@ -202,7 +202,7 @@ export default function App() {
       localStorage.setItem('dropoo_customer_token', data.accessToken);
       localStorage.setItem('dropoo_customer_refresh', data.refreshToken);
       setToken(data.accessToken);
-      setOtpMessage('Login ho gaya. Address aur order history ab account se linked hai.');
+      setOtpMessage('Signed in. Your address and order history are now linked to your account.');
       void loadHistory(data.accessToken);
       void saveAddress(data.accessToken);
     } catch (error) {
@@ -232,19 +232,19 @@ export default function App() {
     try {
       const response = await fetch(`${API_URL}/api/v1/customer/zones/check?block=${encodeURIComponent(form.block)}&area=${encodeURIComponent(form.area)}`);
       const data = await response.json();
-      setZoneMessage(data.covered ? `Covered: ${data.zone}, max ${data.maxRadiusKm} km.` : 'Ye block abhi pilot zone se bahar hai.');
+      setZoneMessage(data.covered ? `Covered: ${data.zone}, max ${data.maxRadiusKm} km.` : 'This block is outside the pilot zone for now.');
     } catch {
-      setZoneMessage('Zone check backend offline hai.');
+      setZoneMessage('Zone check backend is offline.');
     }
   };
 
   const raiseDispute = async (orderId: string) => {
-    if (!token) { setOtpMessage('Dispute ke liye pehle OTP login karo.'); return; }
+    if (!token) { setOtpMessage('Sign in with your login code before raising a dispute.'); return; }
     const response = await fetch(`${API_URL}/api/v1/customer/orders/${orderId}/dispute`, {
       method: 'POST', headers: authHeaders(),
       body: JSON.stringify({ issueType: 'missing_item', description: 'Customer reported from PWA', photoUrls: [], requestedAmountPaisa: 0 }),
     }).catch(() => null);
-    setOtpMessage(response?.ok ? 'Dispute admin queue mein chala gaya.' : 'Dispute nahi gaya, backend check karo.');
+    setOtpMessage(response?.ok ? 'Dispute sent to the admin queue.' : 'Dispute did not go through; please check the backend.');
   };
 
   return (
@@ -256,13 +256,13 @@ export default function App() {
 
       <section className="hero">
         <p className="eyebrow">Home kitchens · Meal plans · Bakery</p>
-        <h1>Ghar ka khana, clear price.</h1>
-        <p>Final total order se pehle. COD confirmation ke baad cooking. Home kitchen ka exact address private, sirf area dikhta hai.</p>
+        <h1>Home food, clear price.</h1>
+        <p>Final total before you order. Cooking starts after COD confirmation. The home kitchen exact address stays private; only the area is shown.</p>
         <div className="trust-row"><span>✓ COD confirmation</span><span>✓ Rider fair pay</span><span>✓ Vendor ledger clear</span></div>
       </section>
 
       <section className="toolbar" aria-label="Search and categories">
-        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Biryani, thali, bakery search karo" />
+        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search biryani, thali, bakery" />
         <div className="chip-row">
           {categories.map((item) => <button key={item} className={category === item ? 'chip active' : 'chip'} onClick={() => setCategory(item)}>{item}</button>)}
         </div>
@@ -274,14 +274,14 @@ export default function App() {
             <div className="vendor-banner"><span>{vendor.typeLabel}</span><strong>{vendor.publicArea}</strong></div>
             <div className="card-body">
               <div className="vendor-head"><div><h2>{vendor.name}</h2><p>{vendor.publicArea} · {vendor.time}</p></div><span className="rating">★ {vendor.rating}</span></div>
-              <p className="commission">Vendor commission {vendor.commission} · forced discount nahi</p>
-              <p className="commission">{vendor.orderable ? '✓ Approved · order ho sakta hai' : `⛔ Not orderable: ${vendor.orderabilityMessage ?? 'Vendor approved/open nahi hai'}`}</p>
+              <p className="commission">Vendor commission {vendor.commission} · no forced discount</p>
+              <p className="commission">{vendor.orderable ? '✓ Approved · ordering open' : `⛔ Not orderable: ${vendor.orderabilityMessage ?? 'Vendor is not approved or open'}`}</p>
               <ul className="menu-list">
                 {vendor.items.map((item) => (
                   <li key={item.name}>
                     <div><strong>{item.name}</strong><small>{item.note}</small></div>
                     <span>{moneyFromRupees(item.price)}</span>
-                    <button disabled={!vendor.orderable} onClick={() => addItem(vendor, item)}>{vendor.orderable ? 'Add' : 'Band hai'}</button>
+                    <button disabled={!vendor.orderable} onClick={() => addItem(vendor, item)}>{vendor.orderable ? 'Add' : 'Closed'}</button>
                   </li>
                 ))}
               </ul>
@@ -292,22 +292,22 @@ export default function App() {
 
       <section className="checkout">
         <div>
-          <p className="eyebrow dark">OTP Login · Zone</p>
-          <h2>{token ? 'Login hai' : 'WhatsApp OTP se login'}</h2>
-          <p className="muted">Checkout wala mobile number use karo. OTP backend se ayega; WhatsApp provider live honay tak dev console OTP hai.</p>
+          <p className="eyebrow dark">Login · Zone</p>
+          <h2>{token ? 'Signed in' : 'Sign in with a login code'}</h2>
+          <p className="muted">Use the mobile number from checkout. The login code comes from the backend; in dev mode it appears in the backend console. The pilot will use Google/email login.</p>
           <div className="form-grid">
-            <button className="primary" type="button" onClick={() => void requestOtp()}>OTP bhejo</button>
-            <button className="primary" type="button" onClick={() => void checkZone()}>Zone check karo</button>
+            <button className="primary" type="button" onClick={() => void requestOtp()}>Send login code</button>
+            <button className="primary" type="button" onClick={() => void checkZone()}>Check zone</button>
           </div>
           {zoneMessage && <p className="message success">{zoneMessage}</p>}
         </div>
         <form onSubmit={(event) => { event.preventDefault(); void verifyOtp(); }}>
-          <label>OTP code<input value={otp} onChange={(event) => setOtp(event.target.value)} placeholder="6-digit OTP" inputMode="numeric" /></label>
-          <button className="primary" type="submit">OTP verify karo</button>
+          <label>Login code<input value={otp} onChange={(event) => setOtp(event.target.value)} placeholder="6-digit code" inputMode="numeric" /></label>
+          <button className="primary" type="submit">Verify code</button>
           {otpMessage && <p className="message success">{otpMessage}</p>}
           {history.length > 0 && (
             <div>
-              <h3>Mere orders</h3>
+              <h3>My orders</h3>
               {history.map((order) => (
                 <div className="price-row" key={order.id}>
                   <span>{order.orderNumber} · {order.status}</span>
@@ -316,35 +316,35 @@ export default function App() {
               ))}
             </div>
           )}
-          {lastOrderId && !history.length && <button type="button" onClick={() => void raiseDispute(lastOrderId)}>Last order par dispute</button>}
+          {lastOrderId && !history.length && <button type="button" onClick={() => void raiseDispute(lastOrderId)}>Dispute last order</button>}
         </form>
       </section>
 
       <section className="checkout">
         <div>
           <p className="eyebrow dark">Cart · COD</p>
-          <h2>Final price pehle clear</h2>
+          <h2>Final price, clear upfront</h2>
           {cart.map((line) => <div className="price-row" key={`${line.vendorId}-${line.name}`}><span>{line.name} × {line.qty}</span><strong>{moneyFromRupees(line.price * line.qty)}</strong></div>)}
           <div className="price-row"><span>Service fee</span><span>{moneyFromPaisa(quote.serviceFeePaisa)}</span></div>
           <div className="price-row"><span>Delivery 2–3 km</span><span>{moneyFromPaisa(quote.deliveryFeePaisa)}</span></div>
           <div className="price-row"><span>PRA Punjab sales tax ({(quote.salesTaxRateBps ?? 1600) / 100}% COD)</span><span>{moneyFromPaisa(quote.salesTaxPaisa ?? 0)}</span></div>
           <div className="price-row total"><span>Total COD</span><strong>{moneyFromPaisa(quote.totalPaisa)}</strong></div>
-          <p className="muted">Tax final price mein alag line hai. Vendor net preview commission + FBR withholding ke baad {moneyFromPaisa(quote.vendorNetPaisa)} · Rider floor {moneyFromPaisa(quote.riderFloorPayPaisa)}</p>
+          <p className="muted">Tax is a separate line in the final price. Vendor net preview after commission and FBR withholding {moneyFromPaisa(quote.vendorNetPaisa)} · Rider floor {moneyFromPaisa(quote.riderFloorPayPaisa)}</p>
         </div>
         <form onSubmit={(event) => { event.preventDefault(); setOrderState('msr96'); }}>
-          <label>Naam<input required value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="Apna naam" /></label>
+          <label>Name<input required value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="Your name" /></label>
           <label>Mobile (rider contact)<input required value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} placeholder="03xx xxxxxxx" inputMode="tel" /></label>
           <div className="form-grid">
             <label>Block<input required value={form.block} onChange={(event) => setForm({ ...form, block: event.target.value })} /></label>
             <label>Area<input required value={form.area} onChange={(event) => setForm({ ...form, area: event.target.value })} /></label>
           </div>
-          <label>Poora address<textarea required value={form.address} onChange={(event) => setForm({ ...form, address: event.target.value })} placeholder="House, street, landmark" /></label>
-          <button className="primary" disabled={orderState === 'sending' || cart.length === 0 || !primaryOrderable}>{!primaryOrderable ? 'Vendor approved nahi — order band hai' : orderState === 'sending' ? 'Order bhej rahe hain…' : 'COD payment confirm karo'}</button>
+          <label>Full address<textarea required value={form.address} onChange={(event) => setForm({ ...form, address: event.target.value })} placeholder="House, street, landmark" /></label>
+          <button className="primary" disabled={orderState === 'sending' || cart.length === 0 || !primaryOrderable}>{!primaryOrderable ? 'Vendor not approved — ordering closed' : orderState === 'sending' ? 'Sending order…' : 'Confirm COD payment'}</button>
           {orderState === 'msr96' && (
             <div className="message" role="dialog" aria-label="MSR 4096 payment approval">
               <strong>MSR 4096 payment approval</strong>
-              <p>COD payment final karne se pehle device + fingerprint approval lazmi hai. Browsing/menu/cart easy hai, sirf payment confirmation par 96 lagega. Prototype mein ye button approval ko simulate karta hai; real 96 interface baad mein connect hoga.</p>
-              <button type="button" className="primary" onClick={() => void submitOrder()}>Device + fingerprint se approve karo (prototype)</button>
+              <p>Device and fingerprint approval is required before final COD payment confirmation. Browsing, menu and cart stay easy; 96 applies only to payment confirmation. In this prototype the button simulates approval; the real 96 interface connects later.</p>
+              <button type="button" className="primary" onClick={() => void submitOrder()}>Approve with device and fingerprint (prototype)</button>
               <button type="button" onClick={() => setOrderState('idle')}>Cancel</button>
             </div>
           )}
@@ -353,7 +353,7 @@ export default function App() {
         </form>
       </section>
 
-      <footer>Prototype: real order sirf approved vendor + PostgreSQL backend online honay par jayega.</footer>
+      <footer>Prototype: a real order goes through only with an approved vendor and the PostgreSQL backend online.</footer>
     </main>
   );
 }

@@ -4,12 +4,12 @@ import { alertCircleOutline, cashOutline, shieldCheckmarkOutline, walletOutline 
 import { adminStats, liveOrders } from '../data/mockData';
 import { money } from '../money';
 
-const filters = ['Sab', 'Preparing', 'Rider Assigned', 'Confirmation Pending'];
+const filters = ['All', 'Preparing', 'Rider Assigned', 'Confirmation Pending'];
 
 export default function AdminScreen() {
-  const [filter, setFilter] = useState('Sab');
+  const [filter, setFilter] = useState('All');
   const [confirmed, setConfirmed] = useState<string[]>([]);
-  const visible = liveOrders.filter((order) => filter === 'Sab' || order.status === filter);
+  const visible = liveOrders.filter((order) => filter === 'All' || order.status === filter);
 
   return (
     <div className="screen-stack">
@@ -39,7 +39,7 @@ export default function AdminScreen() {
       <IonCard>
         <IonCardHeader>
           <IonCardSubtitle>Live order board</IonCardSubtitle>
-          <IonCardTitle>{visible.length} orders dikh rahe hain</IonCardTitle>
+          <IonCardTitle>{visible.length} orders shown</IonCardTitle>
         </IonCardHeader>
         <IonCardContent>
           <IonList lines="full">
@@ -69,17 +69,17 @@ export default function AdminScreen() {
           </IonCardHeader>
           <IonCardContent>
             <IonBadge color="success">100% matched</IonBadge>
-            <p className="muted">Rider cash-drop, delivered COD aur ledger ek dusre se match kar rahe hain.</p>
+            <p className="muted">Rider cash-drop, delivered COD and the ledger match each other.</p>
           </IonCardContent>
         </IonCard>
         <IonCard>
           <IonCardHeader>
             <IonCardSubtitle><IonIcon icon={walletOutline} /> Vendor payouts</IonCardSubtitle>
-            <IonCardTitle>Rs 1,18,240 kal</IonCardTitle>
+            <IonCardTitle>Rs 118,240 tomorrow</IonCardTitle>
           </IonCardHeader>
           <IonCardContent>
             <IonBadge color="tertiary">27 vendors ready</IonBadge>
-            <p className="muted">Payout queue ledger se bani hai. Double-pay rokne ke liye idempotency key lazmi hai.</p>
+            <p className="muted">The payout queue is built from the ledger. An idempotency key is required to prevent double payment.</p>
           </IonCardContent>
         </IonCard>
       </div>

@@ -17,17 +17,17 @@ export default function VendorScreen() {
         </IonCardHeader>
         <IonCardContent>
           <div className="toggle-row">
-            <span>{open ? 'Shop open hai' : 'Shop band hai'}</span>
+            <span>{open ? 'Shop is open' : 'Shop is closed'}</span>
             <IonToggle checked={open} onIonChange={(event) => setOpen(event.detail.checked)} />
           </div>
-          <p>Commission 8% · Next-day payout · Har order ka ledger clear. Exact home address customer ko nahi dikhta.</p>
+          <p>Commission 8% · Next-day payout · Clear ledger for every order. The exact home address is never shown to customers.</p>
           <div className="stat-grid">
             <div><strong>18 / 20</strong><span>Daily cap</span></div>
-            <div><strong>Rs 16,560</strong><span>Kal payout</span></div>
+            <div><strong>Rs 16,560</strong><span>Tomorrow payout</span></div>
             <div><strong>4.9 ★</strong><span>Rating</span></div>
           </div>
           <IonProgressBar value={0.9} color="primary" />
-          <p className="muted">Cap ke qareeb ho. 20 orders ke baad shop auto-pause, quality safe rahegi.</p>
+          <p className="muted">You are near the cap. The shop auto-pauses after 20 orders to protect quality.</p>
         </IonCardContent>
       </IonCard>
 
@@ -57,7 +57,7 @@ export default function VendorScreen() {
       <IonCard>
         <IonCardHeader>
           <IonCardSubtitle><IonIcon icon={receiptOutline} /> Per-order ledger</IonCardSubtitle>
-          <IonCardTitle>Har rupee clear</IonCardTitle>
+          <IonCardTitle>Every rupee clear</IonCardTitle>
         </IonCardHeader>
         <IonCardContent>
           <div className="price-row"><span>Food sales</span><strong>Rs 18,000</strong></div>

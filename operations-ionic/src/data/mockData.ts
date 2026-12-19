@@ -24,7 +24,7 @@ export const vendors = [
     time: '30-40 min',
     commission: '8%',
     items: [
-      { name: 'Ghar Ki Roti Sabzi', price: 350 },
+      { name: 'Home Roti and Vegetables', price: 350 },
       { name: 'Chicken Qorma Meal', price: 620 },
     ],
   },

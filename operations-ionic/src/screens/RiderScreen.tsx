@@ -12,7 +12,7 @@ export default function RiderScreen() {
   const [backendOffers, setBackendOffers] = useState<any[] | null>(null);
   const [earnings, setEarnings] = useState<number | null>(null);
   const [cashInHand, setCashInHand] = useState<number | null>(null);
-  const [apiNote, setApiNote] = useState(opsToken() ? 'Backend offers load ho rahe hain…' : 'Prototype data — backend ke liye OTP login karo.');
+  const [apiNote, setApiNote] = useState(opsToken() ? 'Loading backend offers…' : 'Prototype data — sign in with a login code for backend data.');
   const [deliveryOtp, setDeliveryOtp] = useState('');
   const [activeOrder, setActiveOrder] = useState<any>(null);
 
@@ -26,7 +26,7 @@ export default function RiderScreen() {
       setEarnings(earn.totalPaisa ?? null);
       setCashInHand(profile.cashInHandPaisa ?? null);
       setOnline(Boolean(profile.isAvailable));
-      setApiNote('Backend live data (dev store). Pay floor se neeche kabhi nahi.');
+      setApiNote('Backend live data (dev store). Pay never goes below the floor.');
     } catch (e) {
       if (isAccountNotLinked(e)) {
         // Fail-closed identity binding: no rider record for this mobile, so
@@ -34,7 +34,7 @@ export default function RiderScreen() {
         setBackendOffers([]);
         setEarnings(null);
         setCashInHand(null);
-        setApiNote('Account not linked: ye mobile kisi rider record se linked nahi hai. Dropoo admin se apna number rider record par link karwao, phir dobara login karo.');
+        setApiNote('Account not linked: this mobile is not linked to any rider record. Ask the Dropoo admin to link your number to the rider record, then sign in again.');
       } else {
         setApiNote(e instanceof Error ? `Backend error: ${e.message} — prototype data.` : 'Prototype data.');
       }
@@ -47,7 +47,7 @@ export default function RiderScreen() {
     if (opsToken()) {
       try { await api('/api/v1/rider/availability', { method: 'POST', body: JSON.stringify({ isAvailable: value }) }); }
       catch (e) {
-        if (isAccountNotLinked(e)) { setOnline(!value); setApiNote('Account not linked: online/offline nahi ho sakta. Dropoo admin se apna number rider record par link karwao.'); }
+        if (isAccountNotLinked(e)) { setOnline(!value); setApiNote('Account not linked: you cannot go online or offline. Ask the Dropoo admin to link your number to the rider record.'); }
       }
     }
   };
@@ -84,19 +84,19 @@ export default function RiderScreen() {
           body: JSON.stringify({ deliveryOtp, codCollectedPaisa: activeOrder.quote?.totalPaisa ?? 0 }),
         });
         setActiveOrder(order);
-        setApiNote('Delivered. COD cash aur rider pay ledger mein record ho gaya.');
+        setApiNote('Delivered. COD cash and rider pay are recorded in the ledger.');
         await load();
       } catch (e) { setApiNote(e instanceof Error ? e.message : 'Delivery failed'); }
     } else {
-      setApiNote('Prototype delivery complete. Backend ke liye OTP login karo.');
+      setApiNote('Prototype delivery complete. Sign in with a login code for backend data.');
     }
   };
 
   const cashDrop = async () => {
-    if (!opsToken()) { setApiNote('Cash-drop ke liye OTP login karo.'); return; }
+    if (!opsToken()) { setApiNote('Sign in with a login code for cash-drop.'); return; }
     try {
       await api('/api/v1/rider/cash-drops', { method: 'POST', body: JSON.stringify({ amountPaisa: cashInHand ?? 0 }) });
-      setApiNote('Cash-drop submit ho gaya, admin verify karega.');
+      setApiNote('Cash-drop submitted; admin will verify it.');
     } catch (e) { setApiNote(e instanceof Error ? e.message : 'Cash-drop failed'); }
   };
 
@@ -113,16 +113,16 @@ export default function RiderScreen() {
       <IonCard className="hero-card">
         <IonCardHeader>
           <IonCardSubtitle>Rider Panel · Johar Town</IonCardSubtitle>
-          <IonCardTitle>Fair pay pehle clear</IonCardTitle>
+          <IonCardTitle>Fair pay, clear upfront</IonCardTitle>
         </IonCardHeader>
         <IonCardContent>
           <div className="toggle-row">
             <span>{online ? 'Online · lunch peak' : 'Offline'}</span>
             <IonToggle checked={online} onIonChange={(event) => void toggleOnline(event.detail.checked)} />
           </div>
-          <p>Bid-down auction nahi. Job accept karne se pehle distance, wait, COD cash aur total pay clear.</p>
+          <p>No bid-down auction. Distance, wait, COD cash and total pay are clear before you accept a job.</p>
           <div className="stat-grid">
-            <div><strong>{earnings !== null ? money(Math.round(earnings / 100)) : 'Rs 1,840'}</strong><span>{earnings !== null ? 'Ledger earnings' : 'Aaj earnings (prototype)'}</span></div>
+            <div><strong>{earnings !== null ? money(Math.round(earnings / 100)) : 'Rs 1,840'}</strong><span>{earnings !== null ? 'Ledger earnings' : 'Today earnings (prototype)'}</span></div>
             <div><strong>12</strong><span>Deliveries</span></div>
             <div><strong>4.9 ★</strong><span>Rating</span></div>
           </div>
@@ -132,7 +132,7 @@ export default function RiderScreen() {
       <IonCard>
         <IonCardHeader>
           <IonCardSubtitle>Job offers</IonCardSubtitle>
-          <IonCardTitle>Pay floor se neeche kabhi nahi</IonCardTitle>
+          <IonCardTitle>Pay never below the floor</IonCardTitle>
         </IonCardHeader>
         <IonCardContent>
           <p className="muted">{apiNote}</p>
@@ -155,14 +155,14 @@ export default function RiderScreen() {
           {accepted && step === 'pickup' && (
             <div className="success-box">
               <strong>{accepted} accepted.</strong>
-              <span><IonIcon icon={navigateOutline} /> Pickup par code dikhao: PK-731. Food photo confirm karo.</span>
+              <span><IonIcon icon={navigateOutline} /> Show the pickup code: PK-731. Confirm the food photo.</span>
               <IonButton expand="block" onClick={() => void pickup()}>Picked up</IonButton>
             </div>
           )}
           {accepted && step === 'delivered' && (
             <div className="success-box">
               <strong>Delivery step.</strong>
-              <span><IonIcon icon={keyOutline} /> Customer OTP verify karo, phir COD cash record hoga.</span>
+              <span><IonIcon icon={keyOutline} /> Verify the customer delivery code, then COD cash is recorded.</span>
               <input value={deliveryOtp} onChange={(e) => setDeliveryOtp(e.target.value)} placeholder="Delivery OTP" inputMode="numeric" style={{ padding: 12, borderRadius: 12, border: '1px solid #cbd5e1' }} />
               <IonButton expand="block" color="success" onClick={() => void deliver()}>OTP verify · Delivered</IonButton>
             </div>
@@ -179,8 +179,8 @@ export default function RiderScreen() {
           <div className="price-row"><span>Cash in hand</span><strong>{cashInHand !== null ? money(Math.round(cashInHand / 100)) : 'Rs 1,958 (prototype)'}</strong></div>
           <div className="price-row"><span>Cash limit</span><span>Rs 10,000</span></div>
           <IonProgressBar value={0.196} color="warning" />
-          <p className="muted">Limit ke andar ho. Shift end par cash-drop verify hoga, short/excess ledger mein clear dikhega.</p>
-          <IonButton expand="block" fill="outline" onClick={() => void cashDrop()}>Cash-drop submit karo</IonButton>
+          <p className="muted">You are within the limit. Cash-drop is verified at shift end, and any short or excess shows clearly in the ledger.</p>
+          <IonButton expand="block" fill="outline" onClick={() => void cashDrop()}>Submit cash-drop</IonButton>
         </IonCardContent>
       </IonCard>
     </div>
