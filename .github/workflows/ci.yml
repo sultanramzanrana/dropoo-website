@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    name: Frontend build and checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Check static entry points
+        run: |
+          test -f index.html
+          test -f customer-pwa/index.html
+          test -f customer-pwa/package.json
+      - name: Install customer PWA dependencies
+        working-directory: customer-pwa
+        run: npm install --no-audit --no-fund
+      - name: Build customer PWA
+        working-directory: customer-pwa
+        run: npm run build
