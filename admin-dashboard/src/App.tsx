@@ -72,6 +72,10 @@ export default function App() {
   const [orders, setOrders] = useState<Order[]>(fallbackOrders);
   const [apiStatus, setApiStatus] = useState<'checking' | 'online' | 'fallback'>('checking');
   const [filter, setFilter] = useState('All');
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [drawer, setDrawer] = useState(false);
+  const [nav, setNav] = useState('Dashboard');
   const [confirmed, setConfirmed] = useState<string[]>([]);
   const [approvedPayouts, setApprovedPayouts] = useState<string[]>([]);
   // Admin token: sessionStorage only with expiry, never localStorage.
@@ -265,32 +269,55 @@ export default function App() {
     : payouts;
 
   const visible = useMemo(
-    () => orders.filter((order) => filter === 'All' || order.status === filter),
-    [orders, filter],
+    () => orders.filter((order) => (filter === 'All' || order.status === filter)
+      && (`${order.orderNumber} ${order.vendor} ${order.customerArea}`.toLowerCase().includes(search.trim().toLowerCase()))),
+    [orders, filter, search],
   );
+  const pageSize = 5;
+  const pageCount = Math.max(1, Math.ceil(visible.length / pageSize));
+  const safePage = Math.min(page, pageCount);
+  const paged = visible.slice((safePage - 1) * pageSize, safePage * pageSize);
+  const actionCount = orders.filter((o) => o.status === 'confirmation_pending' && !confirmed.includes(o.id)).length
+    + (backendDisputes ? backendDisputes.filter((d) => d.status === 'open' || d.status === 'review').length : 0);
+  // Sidebar ordered by daily workflow; Settings last. Menu visibility is UI
+  // only: the backend enforces real role authorization (403 out of scope).
+  const menu: Array<[string, string]> = roleView === 'manager'
+    ? [['Dashboard', '#dashboard'], ['Orders', '#orders']]
+    : [['Dashboard', '#dashboard'], ['Orders', '#orders'], ['Vendors', '#queues'], ['Riders', '#cod'],
+       ...(roleView === 'admin' ? [['Payouts', '#payouts'] as [string, string]] : []),
+       ['Disputes', '#disputes'], ['Settings', '#settings']];
 
   return (
     <main className="shell">
-      <aside className="sidebar">
+      <aside className={drawer ? 'sidebar open' : 'sidebar'}>
         <div className="brand"><span>D</span><div><strong>Dropoo</strong><small>6-part structure</small></div></div>
-        <nav>
+        <nav aria-label="Dashboard">
+          {menu.map(([label, href]) => (
+            <a key={label} href={href} className={nav === label ? 'active' : ''} aria-current={nav === label ? 'page' : undefined}
+              onClick={() => { setNav(label); setDrawer(false); }}>{label}</a>
+          ))}
+        </nav>
+        <p className="side-label">Role view (preview)</p>
+        <nav aria-label="Role view preview">
           {(Object.keys(roleViews) as RoleView[]).map((view) => (
-            <a key={view} className={roleView === view ? 'active' : ''} href="#role" onClick={() => setRoleView(view)}>
-              {view === 'admin' ? 'Admin' : view === 'country' ? 'Country' : view === 'city' ? 'City' : 'Manager'} Dashboard
+            <a key={view} className={roleView === view ? 'active' : ''} href="#settings" onClick={() => { setRoleView(view); setDrawer(false); }}>
+              {view === 'admin' ? 'Admin' : view === 'country' ? 'Country' : view === 'city' ? 'City' : 'Manager'}
             </a>
           ))}
-          <a href="#tax">Tax + Charges (Admin)</a>
-          <a href="#orders">Live Orders</a>
-          <a href="#cod">COD Reconciliation</a>
-          <a href="#payouts">Vendor Payouts</a>
-          <a href="#queues">Verification</a>
-          <a href="#disputes">Disputes</a>
         </nav>
         <p className={`api ${apiStatus}`}>{apiStatus === 'online' ? 'Backend online' : apiStatus === 'checking' ? 'Backend check…' : 'Prototype data'}</p>
       </aside>
+      {drawer && <button className="drawer-backdrop" aria-label="Close menu" onClick={() => setDrawer(false)} />}
 
       <section className="container-fluid content">
-        <header className="page-head">
+        <div className="topbar">
+          <button className="btn btn-outline btn-sm menu-btn" aria-label="Open menu" onClick={() => setDrawer(true)}>Menu</button>
+          <input className="form-control top-search" value={search} placeholder="Search order, vendor, area"
+            onChange={(e) => { setSearch(e.target.value); setPage(1); }} aria-label="Search orders" />
+          <a className="bell" href="#orders" aria-label={`Action needed: ${actionCount}`}>Alerts{actionCount > 0 && <span className="bell-badge">{actionCount}</span>}</a>
+          <span className="profile-chip">{roleView === 'admin' ? 'Admin' : roleView === 'country' ? 'Country' : roleView === 'city' ? 'City' : 'Manager'} · {token ? 'Signed in' : 'Prototype'}</span>
+        </div>
+        <header className="page-head" id="dashboard">
           <div>
             <p className="eyebrow">Johar Town Pilot · Operations</p>
             <h1>{roleViews[roleView].title}</h1>
@@ -298,56 +325,6 @@ export default function App() {
           </div>
           <button className="btn btn-primary primary">Daily report</button>
         </header>
-
-        <section className="card panel">
-          <p className="eyebrow">Admin login</p>
-          <h2>{token ? 'Backend connected' : 'Login required for backend data'}</h2>
-          <div className="row">
-            <span><input className="form-control" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin email" style={{ padding: 12, borderRadius: 12, border: '1px solid #cbd5e1', width: '100%' }} /></span>
-            <span><input className="form-control" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="password" style={{ padding: 12, borderRadius: 12, border: '1px solid #cbd5e1', width: '100%' }} /></span>
-            <button className="btn btn-primary primary" onClick={() => void login()}>Login</button>
-          </div>
-          <p className="muted">{loginMessage} The dev password is set from the backend .env; production must use a hash.</p>
-        </section>
-
-        <section className="card panel" id="role">
-          <p className="eyebrow">Role view · prototype preview</p>
-          <h2>{roleViews[roleView].title}</h2>
-          <p className="muted">This view switch is a prototype preview only; it does not change the login. Real permissions are enforced by the backend: out-of-scope data returns 403, a vendor manager sees only owner-granted branches and cannot change payouts or commission, and high-risk actions cannot run without MSR 4096 approval. The rows below are prototype data.</p>
-          <div className="two-grid">
-            <div>{roleViews[roleView].can.map((item) => <div className="row" key={item}><span>✓ {item}</span></div>)}</div>
-            <div>{roleViews[roleView].cannot.map((item) => <div className="row" key={item}><span>✕ {item}</span></div>)}</div>
-          </div>
-          {roleViews[roleView].rows.map(([name, note, status]) => (
-            <div className="row" key={name}><span>{name}<small>{note}</small></span><span className="badge">Prototype · {status}</span></div>
-          ))}
-        </section>
-
-        <section className="card panel" id="tax">
-          <p className="eyebrow">Pakistan taxes · Admin full access</p>
-          <h2>Tax, service charges and commission — admin can set these</h2>
-          <p className="muted">Default: PRA Punjab restaurant sales tax COD/cash 16%, card/wallet/QR 8% (from 1 Jul 2026). FBR e-commerce withholding COD 2% ATL / 4% non-ATL, digital 1% ATL / 2% non-ATL. Default commission: home kitchen and bakery 8%, small restaurant 10%, meal plan 5%; service fee 4% (min Rs 20, max Rs 75). Admin can set all of these, but every change requires MSR 4096 approval and an audit log. Manager, city and country roles cannot set them.</p>
-          <p className="muted"><strong>Warning:</strong> Legal/tax adviser confirm before launch. Home-kitchen classification must be confirmed with PRA/FBR; this is not legal advice. {taxConfig ? `Config: ${taxConfig.id} · effective ${taxConfig.effectiveFrom} · checked ${taxConfig.checkedAt}` : 'Live config loads after backend login; default values are shown below.'}</p>
-          <div className="two-grid">
-            <div>
-              <h3>PRA sales tax %</h3>
-              <div className="row"><span>COD/cash</span><input className="form-control" value={taxForm.praCash} onChange={(e) => setTaxForm({ ...taxForm, praCash: e.target.value })} inputMode="decimal" /></div>
-              <div className="row"><span>Card/wallet/QR</span><input className="form-control" value={taxForm.praDigital} onChange={(e) => setTaxForm({ ...taxForm, praDigital: e.target.value })} inputMode="decimal" /></div>
-              <h3>FBR withholding %</h3>
-              <div className="row"><span>COD ATL / non-ATL</span><span><input className="form-control" value={taxForm.fbrCodAtl} onChange={(e) => setTaxForm({ ...taxForm, fbrCodAtl: e.target.value })} inputMode="decimal" /> <input className="form-control" value={taxForm.fbrCodNonAtl} onChange={(e) => setTaxForm({ ...taxForm, fbrCodNonAtl: e.target.value })} inputMode="decimal" /></span></div>
-              <div className="row"><span>Digital ATL / non-ATL</span><span><input className="form-control" value={taxForm.fbrDigitalAtl} onChange={(e) => setTaxForm({ ...taxForm, fbrDigitalAtl: e.target.value })} inputMode="decimal" /> <input className="form-control" value={taxForm.fbrDigitalNonAtl} onChange={(e) => setTaxForm({ ...taxForm, fbrDigitalNonAtl: e.target.value })} inputMode="decimal" /></span></div>
-            </div>
-            <div>
-              <h3>Commission %</h3>
-              <div className="row"><span>Home kitchen / Bakery</span><span><input className="form-control" value={ratesForm.homeKitchen} onChange={(e) => setRatesForm({ ...ratesForm, homeKitchen: e.target.value })} inputMode="decimal" /> <input className="form-control" value={ratesForm.bakery} onChange={(e) => setRatesForm({ ...ratesForm, bakery: e.target.value })} inputMode="decimal" /></span></div>
-              <div className="row"><span>Small restaurant / Meal plan</span><span><input className="form-control" value={ratesForm.smallRestaurant} onChange={(e) => setRatesForm({ ...ratesForm, smallRestaurant: e.target.value })} inputMode="decimal" /> <input className="form-control" value={ratesForm.mealPlan} onChange={(e) => setRatesForm({ ...ratesForm, mealPlan: e.target.value })} inputMode="decimal" /></span></div>
-              <h3>Service fee</h3>
-              <div className="row"><span>Fee % · min Rs · max Rs</span><span><input className="form-control" value={ratesForm.serviceFee} onChange={(e) => setRatesForm({ ...ratesForm, serviceFee: e.target.value })} inputMode="decimal" /> <input className="form-control" value={ratesForm.serviceMin} onChange={(e) => setRatesForm({ ...ratesForm, serviceMin: e.target.value })} inputMode="decimal" /> <input className="form-control" value={ratesForm.serviceMax} onChange={(e) => setRatesForm({ ...ratesForm, serviceMax: e.target.value })} inputMode="decimal" /></span></div>
-              <p className="muted">{rates ? 'Backend rates loaded.' : 'Showing prototype defaults.'} Saving asks for MSR 4096 approval.</p>
-            </div>
-          </div>
-          <button className="btn btn-primary primary" onClick={() => void saveTaxRates()}>Save with MSR 4096 approval</button>
-        </section>
 
         <section className="stats-grid">
           {displayStats.map((stat) => (
@@ -357,12 +334,23 @@ export default function App() {
           ))}
         </section>
 
+        {!token && (<section className="card panel alert-notice">
+          <p className="eyebrow">Admin login</p>
+          <h2>{token ? 'Backend connected' : 'Login required for backend data'}</h2>
+          <div className="row">
+            <span><input className="form-control" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin email" style={{ padding: 12, borderRadius: 12, border: '1px solid #cbd5e1', width: '100%' }} /></span>
+            <span><input className="form-control" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="password" style={{ padding: 12, borderRadius: 12, border: '1px solid #cbd5e1', width: '100%' }} /></span>
+            <button className="btn btn-primary primary" onClick={() => void login()}>Login</button>
+          </div>
+          <p className="muted">{loginMessage} The dev password is set from the backend .env; production must use a hash.</p>
+        </section>)}
+
         <section className="card panel" id="orders">
           <div className="panel-head">
             <div><p className="eyebrow">Live order board</p><h2>{visible.length} orders</h2></div>
             <div className="chip-row">
               {filters.map((item) => (
-                <button key={item} className={filter === item ? 'chip active' : 'chip'} onClick={() => setFilter(item)}>
+                <button key={item} className={filter === item ? 'chip active' : 'chip'} onClick={() => { setFilter(item); setPage(1); }}>
                   {item === 'All' ? item : statusLabel(item)}
                 </button>
               ))}
@@ -372,12 +360,12 @@ export default function App() {
             <table className="table">
               <thead><tr><th>Order</th><th>Vendor</th><th>Area</th><th>Status</th><th>Total</th><th>Rider</th><th>Action</th></tr></thead>
               <tbody>
-                {visible.map((order) => (
+                {paged.map((order) => (
                   <tr key={order.id}>
                     <td><strong>{order.orderNumber}</strong></td>
                     <td>{order.vendor}</td>
                     <td>{order.customerArea}</td>
-                    <td><span className="status">{confirmed.includes(order.id) ? 'COD confirmed' : statusLabel(order.status)}</span></td>
+                    <td><span className="badge status">{confirmed.includes(order.id) ? 'COD confirmed' : statusLabel(order.status)}</span></td>
                     <td>{money(order.total)}</td>
                     <td>{money(order.riderPay)}</td>
                     <td>
@@ -391,6 +379,12 @@ export default function App() {
                 ))}
               </tbody>
             </table>
+          </div>
+          {visible.length === 0 && <p className="muted">No orders match this search/filter.</p>}
+          <div className="pagination">
+            <button className="btn btn-outline btn-sm" disabled={safePage <= 1} onClick={() => setPage(safePage - 1)}>← Prev</button>
+            <span>Page {safePage} of {pageCount} · {visible.length} orders</span>
+            <button className="btn btn-outline btn-sm" disabled={safePage >= pageCount} onClick={() => setPage(safePage + 1)}>Next →</button>
           </div>
         </section>
 
@@ -456,7 +450,49 @@ export default function App() {
             <p className="muted">The refund approve or reject reason goes clearly to the customer, the vendor and the ledger.</p>
           </article>
         </section>
+        <div id="settings">
+        <section className="card panel" id="role">
+          <p className="eyebrow">Role view · prototype preview</p>
+          <h2>{roleViews[roleView].title}</h2>
+          <p className="muted">This view switch is a prototype preview only; it does not change the login. Real permissions are enforced by the backend: out-of-scope data returns 403, a vendor manager sees only owner-granted branches and cannot change payouts or commission, and high-risk actions cannot run without MSR 4096 approval. The rows below are prototype data.</p>
+          <div className="two-grid">
+            <div>{roleViews[roleView].can.map((item) => <div className="row" key={item}><span>✓ {item}</span></div>)}</div>
+            <div>{roleViews[roleView].cannot.map((item) => <div className="row" key={item}><span>✕ {item}</span></div>)}</div>
+          </div>
+          {roleViews[roleView].rows.map(([name, note, status]) => (
+            <div className="row" key={name}><span>{name}<small>{note}</small></span><span className="badge">Prototype · {status}</span></div>
+          ))}
+        </section>
+
+        <section className="card panel" id="tax">
+          <p className="eyebrow">Pakistan taxes · Admin full access</p>
+          <h2>Tax, service charges and commission — admin can set these</h2>
+          <p className="muted">Default: PRA Punjab restaurant sales tax COD/cash 16%, card/wallet/QR 8% (from 1 Jul 2026). FBR e-commerce withholding COD 2% ATL / 4% non-ATL, digital 1% ATL / 2% non-ATL. Default commission: home kitchen and bakery 8%, small restaurant 10%, meal plan 5%; service fee 4% (min Rs 20, max Rs 75). Admin can set all of these, but every change requires MSR 4096 approval and an audit log. Manager, city and country roles cannot set them.</p>
+          <p className="muted"><strong>Warning:</strong> Legal/tax adviser confirm before launch. Home-kitchen classification must be confirmed with PRA/FBR; this is not legal advice. {taxConfig ? `Config: ${taxConfig.id} · effective ${taxConfig.effectiveFrom} · checked ${taxConfig.checkedAt}` : 'Live config loads after backend login; default values are shown below.'}</p>
+          <div className="two-grid">
+            <div>
+              <h3>PRA sales tax %</h3>
+              <div className="row"><span>COD/cash</span><input className="form-control" value={taxForm.praCash} onChange={(e) => setTaxForm({ ...taxForm, praCash: e.target.value })} inputMode="decimal" /></div>
+              <div className="row"><span>Card/wallet/QR</span><input className="form-control" value={taxForm.praDigital} onChange={(e) => setTaxForm({ ...taxForm, praDigital: e.target.value })} inputMode="decimal" /></div>
+              <h3>FBR withholding %</h3>
+              <div className="row"><span>COD ATL / non-ATL</span><span><input className="form-control" value={taxForm.fbrCodAtl} onChange={(e) => setTaxForm({ ...taxForm, fbrCodAtl: e.target.value })} inputMode="decimal" /> <input className="form-control" value={taxForm.fbrCodNonAtl} onChange={(e) => setTaxForm({ ...taxForm, fbrCodNonAtl: e.target.value })} inputMode="decimal" /></span></div>
+              <div className="row"><span>Digital ATL / non-ATL</span><span><input className="form-control" value={taxForm.fbrDigitalAtl} onChange={(e) => setTaxForm({ ...taxForm, fbrDigitalAtl: e.target.value })} inputMode="decimal" /> <input className="form-control" value={taxForm.fbrDigitalNonAtl} onChange={(e) => setTaxForm({ ...taxForm, fbrDigitalNonAtl: e.target.value })} inputMode="decimal" /></span></div>
+            </div>
+            <div>
+              <h3>Commission %</h3>
+              <div className="row"><span>Home kitchen / Bakery</span><span><input className="form-control" value={ratesForm.homeKitchen} onChange={(e) => setRatesForm({ ...ratesForm, homeKitchen: e.target.value })} inputMode="decimal" /> <input className="form-control" value={ratesForm.bakery} onChange={(e) => setRatesForm({ ...ratesForm, bakery: e.target.value })} inputMode="decimal" /></span></div>
+              <div className="row"><span>Small restaurant / Meal plan</span><span><input className="form-control" value={ratesForm.smallRestaurant} onChange={(e) => setRatesForm({ ...ratesForm, smallRestaurant: e.target.value })} inputMode="decimal" /> <input className="form-control" value={ratesForm.mealPlan} onChange={(e) => setRatesForm({ ...ratesForm, mealPlan: e.target.value })} inputMode="decimal" /></span></div>
+              <h3>Service fee</h3>
+              <div className="row"><span>Fee % · min Rs · max Rs</span><span><input className="form-control" value={ratesForm.serviceFee} onChange={(e) => setRatesForm({ ...ratesForm, serviceFee: e.target.value })} inputMode="decimal" /> <input className="form-control" value={ratesForm.serviceMin} onChange={(e) => setRatesForm({ ...ratesForm, serviceMin: e.target.value })} inputMode="decimal" /> <input className="form-control" value={ratesForm.serviceMax} onChange={(e) => setRatesForm({ ...ratesForm, serviceMax: e.target.value })} inputMode="decimal" /></span></div>
+              <p className="muted">{rates ? 'Backend rates loaded.' : 'Showing prototype defaults.'} Saving asks for MSR 4096 approval.</p>
+            </div>
+          </div>
+          <button className="btn btn-primary primary" onClick={() => void saveTaxRates()}>Save with MSR 4096 approval</button>
+        </section>
+
+        </div>
       </section>
+<nav className="bottom-nav" aria-label="Dashboard mobile"><a href="#dashboard" className={nav === 'Dashboard' ? 'active' : ''} aria-current={nav === 'Dashboard' ? 'page' : undefined} onClick={() => setNav('Dashboard')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg><span>Dashboard</span></a><a href="#orders" className={nav === 'Orders' ? 'active' : ''} aria-current={nav === 'Orders' ? 'page' : undefined} onClick={() => setNav('Orders')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2L5 8zM9 8V6a3 3 0 0 1 6 0v2"/></svg><span>Orders</span></a><a href="#payouts" className={nav === 'Payouts' ? 'active' : ''} aria-current={nav === 'Payouts' ? 'page' : undefined} onClick={() => setNav('Payouts')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h13v3M3 7v10a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2zM16.5 14h.01"/></svg><span>Payouts</span></a><a href="#settings" className={nav === 'Settings' ? 'active' : ''} aria-current={nav === 'Settings' ? 'page' : undefined} onClick={() => setNav('Settings')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg><span>Settings</span></a></nav>
     </main>
   );
 }
