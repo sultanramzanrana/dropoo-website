@@ -127,7 +127,7 @@ export default function RiderScreen() {
         </div>
       </section>
 
-      <section className="card">
+      <section className="card" id="work">
         <div className="card-head">
           <p className="eyebrow">Job offers</p>
           <h2>Pay never below the floor</h2>
@@ -168,7 +168,7 @@ export default function RiderScreen() {
         </div>
       </section>
 
-      <section className="card">
+      <section className="card" id="money">
         <div className="card-head">
           <p className="eyebrow"> COD cash safety</p>
           <h2>Same-day cash-drop</h2>

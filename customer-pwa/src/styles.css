@@ -1,8 +1,4 @@
-* { box-sizing: border-box; }
-:root { color: #13233a; background: #ffffff; font-family: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
 body { margin: 0; background: linear-gradient(180deg, #ffffff 0%, #ffffff 38%, #f2f7ff 100%); }
-button, input, textarea { font: inherit; }
-button { cursor: pointer; }
 .app-shell { width: min(1120px, 100%); margin: 0 auto; padding: 18px; }
 .topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 8px 0 18px; }
 .brand { display: flex; align-items: center; gap: 12px; }
@@ -21,15 +17,10 @@ button { cursor: pointer; }
 .trust-row, .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .trust-row span { padding: 9px 12px; border: 1px solid rgba(255,255,255,.28); border-radius: 999px; background: rgba(255,255,255,.12); font-weight: 800; font-size: 14px; }
 .toolbar { display: grid; gap: 12px; margin: 20px 0; }
-.toolbar input, form input, form textarea { width: 100%; border: 1px solid #d3e2f2; border-radius: 16px; padding: 14px 16px; background: white; color: #13233a; outline: none; }
-.toolbar input:focus, form input:focus, form textarea:focus { border-color: #0b4f9c; box-shadow: 0 0 0 4px rgba(11,79,156,.12); }
-.chip { border: 1px solid #cbd5e1; border-radius: 999px; padding: 9px 14px; background: white; font-weight: 800; }
-.chip.active { border-color: #0b4f9c; background: #0b4f9c; color: white; }
 .vendor-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 18px; }
 .vendor-card, .checkout { border: 1px solid rgba(11,79,156,.1); border-radius: 26px; background: white; box-shadow: 0 14px 34px rgba(31,41,51,.08); overflow: hidden; }
 .vendor-banner { min-height: 104px; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 18px; color: white; background: linear-gradient(135deg, rgba(11,79,156,.96), rgba(255,143,0,.86)); }
 .vendor-banner span { font-size: 12px; font-weight: 900; letter-spacing: .11em; text-transform: uppercase; }
-.card-body { padding: 20px; }
 .vendor-head { display: flex; justify-content: space-between; gap: 14px; }
 .vendor-head h2, .checkout h2 { margin: 0 0 6px; letter-spacing: -.03em; }
 .vendor-head p { margin: 0; color: #5a6b7f; }

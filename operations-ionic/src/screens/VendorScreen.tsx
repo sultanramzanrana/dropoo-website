@@ -98,7 +98,7 @@ export default function VendorScreen() {
         </div>
       </section>
 
-      <section className="card">
+      <section className="card" id="work">
         <div className="card-head">
           <p className="eyebrow">Live orders</p>
           <h2>Cooking queue</h2>
@@ -122,7 +122,7 @@ export default function VendorScreen() {
         </div>
       </section>
 
-      <section className="card">
+      <section className="card" id="money">
         <div className="card-head">
           <p className="eyebrow"> Per-order ledger</p>
           <h2>Every rupee, clear</h2>

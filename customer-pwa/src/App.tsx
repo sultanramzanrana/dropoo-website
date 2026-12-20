@@ -282,7 +282,7 @@ export default function App() {
   };
 
   return (
-    <main className="app-shell">
+    <main className="container app-shell" id="top">
       <header className="topbar">
         <div className="brand"><span className="brand-mark">D</span><div><strong>Dropoo</strong><small>Johar Town pilot</small></div></div>
         <span className={`api-pill ${apiStatus}`}>{apiStatus === 'online' ? 'Backend online' : apiStatus === 'checking' ? 'Backend check…' : 'Prototype data'}</span>
@@ -295,19 +295,19 @@ export default function App() {
         <div className="trust-row"><span>✓ COD confirmation</span><span>✓ Rider fair pay</span><span>✓ Vendor ledger clear</span></div>
       </section>
 
-      <section className="toolbar" aria-label="Search and categories">
-        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search biryani, thali, bakery" />
+      <section className="toolbar" id="search" aria-label="Search and categories">
+        <input className="form-control" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search biryani, thali, bakery" />
         <div className="chip-row">
           {categories.map((item) => <button key={item} className={category === item ? 'chip active' : 'chip'} onClick={() => setCategory(item)}>{item}</button>)}
         </div>
       </section>
 
-      <section className="vendor-grid">
+      <section className="row vendor-grid" id="menu">
         {filtered.map((vendor) => (
-          <article className="vendor-card" key={vendor.id}>
+          <div className="col-md-6 col-lg-4 mb-3" key={vendor.id}><article className="card vendor-card">
             <div className="vendor-banner"><span>{vendor.typeLabel}</span><strong>{vendor.publicArea}</strong></div>
             <div className="card-body">
-              <div className="vendor-head"><div><h2>{vendor.name}</h2><p>{vendor.publicArea} · {vendor.time}</p></div><span className="rating">★ {vendor.rating}</span></div>
+              <div className="vendor-head"><div><h2>{vendor.name}</h2><p>{vendor.publicArea} · {vendor.time}</p></div><span className="badge rating">★ {vendor.rating}</span></div>
               <p className="commission">Vendor commission {vendor.commission} · no forced discount</p>
               <p className="commission">{vendor.orderable ? '✓ Approved · ordering open' : `⛔ Not orderable: ${vendor.orderabilityMessage ?? 'Vendor is not approved or open'}`}</p>
               <ul className="menu-list">
@@ -320,25 +320,25 @@ export default function App() {
                 ))}
               </ul>
             </div>
-          </article>
+          </article></div>
         ))}
       </section>
 
-      <section className="checkout">
+      <section className="card checkout" id="account">
         <div>
           <p className="eyebrow dark">Login · Zone</p>
           <h2>{token ? 'Signed in' : 'Sign in with a login code'}</h2>
           <p className="muted">Use the mobile number from checkout. The login code comes from the backend; in dev mode it appears in the backend console. The pilot will use Google/email login.</p>
           <div className="form-grid">
-            <button className="primary" type="button" onClick={() => void requestOtp()}>Send login code</button>
-            <button className="primary" type="button" onClick={() => void checkZone()}>Check zone</button>
+            <button className="btn btn-primary primary w-100" type="button" onClick={() => void requestOtp()}>Send login code</button>
+            <button className="btn btn-primary primary w-100" type="button" onClick={() => void checkZone()}>Check zone</button>
           </div>
-          {zoneMessage && <p className="message success">{zoneMessage}</p>}
+          {zoneMessage && <p className="alert alert-info message success">{zoneMessage}</p>}
         </div>
         <form onSubmit={(event) => { event.preventDefault(); void verifyOtp(); }}>
-          <label>Login code<input value={otp} onChange={(event) => setOtp(event.target.value)} placeholder="6-digit code" inputMode="numeric" /></label>
-          <button className="primary" type="submit">Verify code</button>
-          {otpMessage && <p className="message success">{otpMessage}</p>}
+          <label>Login code<input className="form-control" value={otp} onChange={(event) => setOtp(event.target.value)} placeholder="6-digit code" inputMode="numeric" /></label>
+          <button className="btn btn-primary primary w-100" type="submit">Verify code</button>
+          {otpMessage && <p className="alert alert-info message success">{otpMessage}</p>}
           {history.length > 0 && (
             <div>
               <h3>My orders</h3>
@@ -354,13 +354,13 @@ export default function App() {
         </form>
       </section>
 
-      <section className="checkout">
+      <section className="card checkout" id="cart">
         <div>
           <p className="eyebrow dark">Cart · COD</p>
           <h2>Final price, clear upfront</h2>
-          {cartMessage && <p className="message error">{cartMessage}</p>}
+          {cartMessage && <p className="alert alert-danger message error">{cartMessage}</p>}
           <div className="price-row"><span>Delivery distance</span><span>{distanceKm === null ? 'Location required' : `${distanceKm.toFixed(2)} km (vendor to you)`}</span></div>
-          <button type="button" className="primary" onClick={() => {
+          <button type="button" className="btn btn-primary primary w-100" onClick={() => {
             if (!navigator.geolocation) { setCartMessage('Location is not available on this device; delivery price cannot be calculated without it.'); return; }
             navigator.geolocation.getCurrentPosition(
               (pos) => setCustomerCoordinates({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
@@ -375,19 +375,19 @@ export default function App() {
           <p className="muted">Tax is a separate line in the final price. Vendor net preview after commission and FBR withholding {moneyFromPaisa(quote.vendorNetPaisa)} · Rider floor {moneyFromPaisa(quote.riderFloorPayPaisa)}</p>
         </div>
         <form onSubmit={(event) => { event.preventDefault(); setOrderState('msr96'); }}>
-          <label>Name<input required value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="Your name" /></label>
-          <label>Mobile (rider contact)<input required value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} placeholder="03xx xxxxxxx" inputMode="tel" /></label>
+          <label>Name<input className="form-control" required value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="Your name" /></label>
+          <label>Mobile (rider contact)<input className="form-control" required value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} placeholder="03xx xxxxxxx" inputMode="tel" /></label>
           <div className="form-grid">
-            <label>Block<input required value={form.block} onChange={(event) => setForm({ ...form, block: event.target.value })} /></label>
-            <label>Area<input required value={form.area} onChange={(event) => setForm({ ...form, area: event.target.value })} /></label>
+            <label>Block<input className="form-control" required value={form.block} onChange={(event) => setForm({ ...form, block: event.target.value })} /></label>
+            <label>Area<input className="form-control" required value={form.area} onChange={(event) => setForm({ ...form, area: event.target.value })} /></label>
           </div>
-          <label>Full address<textarea required value={form.address} onChange={(event) => setForm({ ...form, address: event.target.value })} placeholder="House, street, landmark" /></label>
-          <button className="primary" disabled={orderState === 'sending' || cart.length === 0 || !primaryOrderable}>{!primaryOrderable ? 'Vendor not approved — ordering closed' : orderState === 'sending' ? 'Sending order…' : 'Confirm COD payment'}</button>
+          <label>Full address<textarea className="form-control" required value={form.address} onChange={(event) => setForm({ ...form, address: event.target.value })} placeholder="House, street, landmark" /></label>
+          <button className="btn btn-primary primary w-100" disabled={orderState === 'sending' || cart.length === 0 || !primaryOrderable}>{!primaryOrderable ? 'Vendor not approved — ordering closed' : orderState === 'sending' ? 'Sending order…' : 'Confirm COD payment'}</button>
           {orderState === 'msr96' && (
             <div className="message" role="dialog" aria-label="MSR 4096 payment approval">
               <strong>MSR 4096 payment approval</strong>
               <p>Device and fingerprint approval is required before final COD payment confirmation. Browsing, menu and cart stay easy; 96 applies only to payment confirmation. Production builds never simulate approval: the backend fails closed until the real 96 interface is integrated. Local dev builds use the labelled prototype gate.</p>
-              <button type="button" className="primary" onClick={() => void submitOrder()}>{import.meta.env.DEV ? 'Approve with device and fingerprint (prototype-dev)' : 'Approve with device and fingerprint'}</button>
+              <button type="button" className="btn btn-primary primary w-100" onClick={() => void submitOrder()}>{import.meta.env.DEV ? 'Approve with device and fingerprint (prototype-dev)' : 'Approve with device and fingerprint'}</button>
               <button type="button" onClick={() => setOrderState('idle')}>Cancel</button>
             </div>
           )}
@@ -396,6 +396,7 @@ export default function App() {
         </form>
       </section>
 
+      <nav className="bottom-nav" aria-label="Customer"><a href="#top">Home</a><a href="#menu">Menu</a><a href="#cart">Cart</a><a href="#account">Account</a></nav>
       <footer>Prototype: a real order goes through only with an approved vendor and the PostgreSQL backend online.</footer>
     </main>
   );

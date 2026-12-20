@@ -14,15 +14,15 @@ export default function App() {
     ? 'Owner or branch-manager mobile linked by the owner/admin. Otherwise prototype data is shown.'
     : 'Rider mobile linked by admin. Otherwise prototype data is shown.');
   return (
-    <main className="shell">
+    <main className="container shell" id="top">
       <header className="topbar">
         <div className="brand"><span className="mark">D</span><div><strong>Dropoo {role === 'vendor' ? 'Vendor' : 'Rider'}</strong><small>{role === 'vendor' ? 'Orders · earnings · branches' : 'Offers · floor pay · cash-drop'}</small></div></div>
         <span className="pill">{role === 'vendor' ? 'Vendor app' : 'Rider app'}</span>
       </header>
       <section className="card login">
         <div className="fields">
-          <label>Mobile<input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="03xx xxxxxxx" inputMode="tel" autoComplete="tel" /></label>
-          <label>Login code<input value={otp} onChange={(e) => setOtp(e.target.value)} placeholder="6-digit" inputMode="numeric" autoComplete="one-time-code" /></label>
+          <label>Mobile<input className="form-control" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="03xx xxxxxxx" inputMode="tel" autoComplete="tel" /></label>
+          <label>Login code<input className="form-control" value={otp} onChange={(e) => setOtp(e.target.value)} placeholder="6-digit" inputMode="numeric" autoComplete="one-time-code" /></label>
         </div>
         <div className="actions">
           <button className="btn ghost" onClick={async () => { try { await requestOtp(phone, role); setMsg('Login code sent (app-only verification; no WhatsApp/SMS).'); } catch (e) { setMsg(e instanceof Error ? e.message : 'Login code failed'); } }}>Send code</button>
@@ -34,6 +34,7 @@ export default function App() {
         {role === 'vendor' && VendorScreen ? <VendorScreen /> : null}
         {role === 'rider' && RiderScreen ? <RiderScreen /> : null}
       </Suspense>
+      <nav className="bottom-nav" aria-label="App"><a href="#top">Home</a><a href="#work">{role === 'vendor' ? 'Orders' : 'Offers'}</a><a href="#money">{role === 'vendor' ? 'Ledger' : 'Cash-drop'}</a></nav>
       <p className="muted center">{role === 'vendor' ? 'Vendor app only: owner and owner-granted branch managers.' : 'Rider app only: offers, floor pay, pickup, delivery code and cash-drop.'}</p>
     </main>
   );

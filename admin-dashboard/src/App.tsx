@@ -289,28 +289,28 @@ export default function App() {
         <p className={`api ${apiStatus}`}>{apiStatus === 'online' ? 'Backend online' : apiStatus === 'checking' ? 'Backend check…' : 'Prototype data'}</p>
       </aside>
 
-      <section className="content">
+      <section className="container-fluid content">
         <header className="page-head">
           <div>
             <p className="eyebrow">Johar Town Pilot · Operations</p>
             <h1>{roleViews[roleView].title}</h1>
             <p>{roleViews[roleView].scope}. Hierarchy: Admin &gt; Country &gt; City &gt; Manager &gt; Vendor/Rider/Customer. Login with MSR 4096 device and fingerprint where supported; high-risk actions require the 96 approval gate.</p>
           </div>
-          <button className="primary">Daily report</button>
+          <button className="btn btn-primary primary">Daily report</button>
         </header>
 
-        <section className="panel">
+        <section className="card panel">
           <p className="eyebrow">Admin login</p>
           <h2>{token ? 'Backend connected' : 'Login required for backend data'}</h2>
           <div className="row">
-            <span><input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin email" style={{ padding: 12, borderRadius: 12, border: '1px solid #cbd5e1', width: '100%' }} /></span>
-            <span><input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="password" style={{ padding: 12, borderRadius: 12, border: '1px solid #cbd5e1', width: '100%' }} /></span>
-            <button className="primary" onClick={() => void login()}>Login</button>
+            <span><input className="form-control" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin email" style={{ padding: 12, borderRadius: 12, border: '1px solid #cbd5e1', width: '100%' }} /></span>
+            <span><input className="form-control" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="password" style={{ padding: 12, borderRadius: 12, border: '1px solid #cbd5e1', width: '100%' }} /></span>
+            <button className="btn btn-primary primary" onClick={() => void login()}>Login</button>
           </div>
           <p className="muted">{loginMessage} The dev password is set from the backend .env; production must use a hash.</p>
         </section>
 
-        <section className="panel" id="role">
+        <section className="card panel" id="role">
           <p className="eyebrow">Role view · prototype preview</p>
           <h2>{roleViews[roleView].title}</h2>
           <p className="muted">This view switch is a prototype preview only; it does not change the login. Real permissions are enforced by the backend: out-of-scope data returns 403, a vendor manager sees only owner-granted branches and cannot change payouts or commission, and high-risk actions cannot run without MSR 4096 approval. The rows below are prototype data.</p>
@@ -323,7 +323,7 @@ export default function App() {
           ))}
         </section>
 
-        <section className="panel" id="tax">
+        <section className="card panel" id="tax">
           <p className="eyebrow">Pakistan taxes · Admin full access</p>
           <h2>Tax, service charges and commission — admin can set these</h2>
           <p className="muted">Default: PRA Punjab restaurant sales tax COD/cash 16%, card/wallet/QR 8% (from 1 Jul 2026). FBR e-commerce withholding COD 2% ATL / 4% non-ATL, digital 1% ATL / 2% non-ATL. Default commission: home kitchen and bakery 8%, small restaurant 10%, meal plan 5%; service fee 4% (min Rs 20, max Rs 75). Admin can set all of these, but every change requires MSR 4096 approval and an audit log. Manager, city and country roles cannot set them.</p>
@@ -331,33 +331,33 @@ export default function App() {
           <div className="two-grid">
             <div>
               <h3>PRA sales tax %</h3>
-              <div className="row"><span>COD/cash</span><input value={taxForm.praCash} onChange={(e) => setTaxForm({ ...taxForm, praCash: e.target.value })} inputMode="decimal" /></div>
-              <div className="row"><span>Card/wallet/QR</span><input value={taxForm.praDigital} onChange={(e) => setTaxForm({ ...taxForm, praDigital: e.target.value })} inputMode="decimal" /></div>
+              <div className="row"><span>COD/cash</span><input className="form-control" value={taxForm.praCash} onChange={(e) => setTaxForm({ ...taxForm, praCash: e.target.value })} inputMode="decimal" /></div>
+              <div className="row"><span>Card/wallet/QR</span><input className="form-control" value={taxForm.praDigital} onChange={(e) => setTaxForm({ ...taxForm, praDigital: e.target.value })} inputMode="decimal" /></div>
               <h3>FBR withholding %</h3>
-              <div className="row"><span>COD ATL / non-ATL</span><span><input value={taxForm.fbrCodAtl} onChange={(e) => setTaxForm({ ...taxForm, fbrCodAtl: e.target.value })} inputMode="decimal" /> <input value={taxForm.fbrCodNonAtl} onChange={(e) => setTaxForm({ ...taxForm, fbrCodNonAtl: e.target.value })} inputMode="decimal" /></span></div>
-              <div className="row"><span>Digital ATL / non-ATL</span><span><input value={taxForm.fbrDigitalAtl} onChange={(e) => setTaxForm({ ...taxForm, fbrDigitalAtl: e.target.value })} inputMode="decimal" /> <input value={taxForm.fbrDigitalNonAtl} onChange={(e) => setTaxForm({ ...taxForm, fbrDigitalNonAtl: e.target.value })} inputMode="decimal" /></span></div>
+              <div className="row"><span>COD ATL / non-ATL</span><span><input className="form-control" value={taxForm.fbrCodAtl} onChange={(e) => setTaxForm({ ...taxForm, fbrCodAtl: e.target.value })} inputMode="decimal" /> <input className="form-control" value={taxForm.fbrCodNonAtl} onChange={(e) => setTaxForm({ ...taxForm, fbrCodNonAtl: e.target.value })} inputMode="decimal" /></span></div>
+              <div className="row"><span>Digital ATL / non-ATL</span><span><input className="form-control" value={taxForm.fbrDigitalAtl} onChange={(e) => setTaxForm({ ...taxForm, fbrDigitalAtl: e.target.value })} inputMode="decimal" /> <input className="form-control" value={taxForm.fbrDigitalNonAtl} onChange={(e) => setTaxForm({ ...taxForm, fbrDigitalNonAtl: e.target.value })} inputMode="decimal" /></span></div>
             </div>
             <div>
               <h3>Commission %</h3>
-              <div className="row"><span>Home kitchen / Bakery</span><span><input value={ratesForm.homeKitchen} onChange={(e) => setRatesForm({ ...ratesForm, homeKitchen: e.target.value })} inputMode="decimal" /> <input value={ratesForm.bakery} onChange={(e) => setRatesForm({ ...ratesForm, bakery: e.target.value })} inputMode="decimal" /></span></div>
-              <div className="row"><span>Small restaurant / Meal plan</span><span><input value={ratesForm.smallRestaurant} onChange={(e) => setRatesForm({ ...ratesForm, smallRestaurant: e.target.value })} inputMode="decimal" /> <input value={ratesForm.mealPlan} onChange={(e) => setRatesForm({ ...ratesForm, mealPlan: e.target.value })} inputMode="decimal" /></span></div>
+              <div className="row"><span>Home kitchen / Bakery</span><span><input className="form-control" value={ratesForm.homeKitchen} onChange={(e) => setRatesForm({ ...ratesForm, homeKitchen: e.target.value })} inputMode="decimal" /> <input className="form-control" value={ratesForm.bakery} onChange={(e) => setRatesForm({ ...ratesForm, bakery: e.target.value })} inputMode="decimal" /></span></div>
+              <div className="row"><span>Small restaurant / Meal plan</span><span><input className="form-control" value={ratesForm.smallRestaurant} onChange={(e) => setRatesForm({ ...ratesForm, smallRestaurant: e.target.value })} inputMode="decimal" /> <input className="form-control" value={ratesForm.mealPlan} onChange={(e) => setRatesForm({ ...ratesForm, mealPlan: e.target.value })} inputMode="decimal" /></span></div>
               <h3>Service fee</h3>
-              <div className="row"><span>Fee % · min Rs · max Rs</span><span><input value={ratesForm.serviceFee} onChange={(e) => setRatesForm({ ...ratesForm, serviceFee: e.target.value })} inputMode="decimal" /> <input value={ratesForm.serviceMin} onChange={(e) => setRatesForm({ ...ratesForm, serviceMin: e.target.value })} inputMode="decimal" /> <input value={ratesForm.serviceMax} onChange={(e) => setRatesForm({ ...ratesForm, serviceMax: e.target.value })} inputMode="decimal" /></span></div>
+              <div className="row"><span>Fee % · min Rs · max Rs</span><span><input className="form-control" value={ratesForm.serviceFee} onChange={(e) => setRatesForm({ ...ratesForm, serviceFee: e.target.value })} inputMode="decimal" /> <input className="form-control" value={ratesForm.serviceMin} onChange={(e) => setRatesForm({ ...ratesForm, serviceMin: e.target.value })} inputMode="decimal" /> <input className="form-control" value={ratesForm.serviceMax} onChange={(e) => setRatesForm({ ...ratesForm, serviceMax: e.target.value })} inputMode="decimal" /></span></div>
               <p className="muted">{rates ? 'Backend rates loaded.' : 'Showing prototype defaults.'} Saving asks for MSR 4096 approval.</p>
             </div>
           </div>
-          <button className="primary" onClick={() => void saveTaxRates()}>Save with MSR 4096 approval</button>
+          <button className="btn btn-primary primary" onClick={() => void saveTaxRates()}>Save with MSR 4096 approval</button>
         </section>
 
         <section className="stats-grid">
           {displayStats.map((stat) => (
-            <article className="stat-card" key={stat.label}>
+            <article className="card stat-card" key={stat.label}>
               <span>{stat.label}</span><strong>{stat.value}</strong><small>{stat.note}</small>
             </article>
           ))}
         </section>
 
-        <section className="panel" id="orders">
+        <section className="card panel" id="orders">
           <div className="panel-head">
             <div><p className="eyebrow">Live order board</p><h2>{visible.length} orders</h2></div>
             <div className="chip-row">
@@ -368,8 +368,8 @@ export default function App() {
               ))}
             </div>
           </div>
-          <div className="table-wrap">
-            <table>
+          <div className="table-responsive table-wrap">
+            <table className="table">
               <thead><tr><th>Order</th><th>Vendor</th><th>Area</th><th>Status</th><th>Total</th><th>Rider</th><th>Action</th></tr></thead>
               <tbody>
                 {visible.map((order) => (
@@ -382,7 +382,7 @@ export default function App() {
                     <td>{money(order.riderPay)}</td>
                     <td>
                       {order.status === 'confirmation_pending' ? (
-                        <button className="small" disabled={confirmed.includes(order.id)} onClick={() => void confirmCod(order)}>
+                        <button className="btn btn-outline btn-sm small" disabled={confirmed.includes(order.id)} onClick={() => void confirmCod(order)}>
                           {confirmed.includes(order.id) ? 'Confirmed' : 'Confirm COD'}
                         </button>
                       ) : <span className="muted">—</span>}
@@ -395,29 +395,29 @@ export default function App() {
         </section>
 
         <section className="two-grid">
-          <article className="panel" id="cod">
+          <article className="card panel" id="cod">
             <p className="eyebrow">COD reconciliation</p>
             <h2>Cash-drop match</h2>
             {(recon ? recon.map((r) => ({ rider: r.riderId, expected: Math.round(r.expectedPaisa / 100), dropped: Math.round(r.droppedPaisa / 100), status: r.differencePaisa === 0 ? 'Matched' : 'Check' })) : cashDrops).map((drop) => (
               <div className="row" key={drop.rider}>
                 <span>{drop.rider}<small>Expected {money(drop.expected)}</small></span>
                 <strong>{money(drop.dropped)}</strong>
-                <span className="badge success">{drop.status}</span>
+                <span className="badge">{drop.status}</span>
               </div>
             ))}
             <p className="muted">Any short or excess amount requires a reason in both the rider ledger and the admin audit.</p>
           </article>
 
-          {roleView === 'admin' && (<article className="panel" id="payouts">
+          {roleView === 'admin' && (<article className="card panel" id="payouts">
             <p className="eyebrow">Vendor payouts</p>
             <h2>Tomorrow payout queue</h2>
-            <button className="small" onClick={() => void generatePayouts()}>Generate payouts</button>
+            <button className="btn btn-outline btn-sm small" onClick={() => void generatePayouts()}>Generate payouts</button>
             {displayPayouts.length === 0 && <p className="muted">No payouts in the backend yet. Generate them after delivered orders.</p>}
             {displayPayouts.map((payout: any) => (
               <div className="row" key={payout.id ?? payout.vendor}>
                 <span>{payout.vendor}<small>Sales {money(payout.sales)} · Commission {money(payout.commission)} · FBR withholding {money(payout.withholding ?? 0)} · PRA tax collected {money(payout.salesTax ?? 0)} · {payout.status}</small></span>
                 <strong>{money(payout.net)}</strong>
-                <button className="small" disabled={approvedPayouts.includes(payout.id ?? payout.vendor) || payout.status === 'paid'} onClick={() => void approveAndPay(payout)}>
+                <button className="btn btn-outline btn-sm small" disabled={approvedPayouts.includes(payout.id ?? payout.vendor) || payout.status === 'paid'} onClick={() => void approveAndPay(payout)}>
                   {payout.status === 'paid' ? 'Paid' : approvedPayouts.includes(payout.id ?? payout.vendor) ? 'Approved' : 'Approve + Pay'}
                 </button>
               </div>
@@ -427,7 +427,7 @@ export default function App() {
         </section>
 
         <section className="two-grid">
-          <article className="panel" id="queues">
+          <article className="card panel" id="queues">
             <p className="eyebrow">Verification queues</p>
             <h2>Vendor / rider ready?</h2>
             <div className="row"><span>Home kitchens<small>CNIC, kitchen photo, menu, payout account</small></span><strong>12 pending</strong></div>
@@ -436,21 +436,21 @@ export default function App() {
             {(backendVendors ?? []).map((v) => (
               <div className="row" key={v.id}><span>{v.name}<small>{v.status} · {v.orderable ? 'orderable' : v.orderability?.message ?? 'not orderable'}</small></span>
                 {v.status !== 'approved'
-                  ? <button className="small" onClick={() => void setVendorStatus(v, 'approved')}>Approve (96)</button>
-                  : <button className="small" onClick={() => void setVendorStatus(v, 'suspended')}>Suspend (96)</button>}
+                  ? <button className="btn btn-outline btn-sm small" onClick={() => void setVendorStatus(v, 'approved')}>Approve (96)</button>
+                  : <button className="btn btn-outline btn-sm small" onClick={() => void setVendorStatus(v, 'suspended')}>Suspend (96)</button>}
               </div>
             ))}
             <p className="muted">Research prospects are not approved. Approve and suspend are admin only, with MSR 4096 and audit. Onboarding happens after Sultan approval.</p>
           </article>
 
-          <article className="panel" id="disputes">
+          <article className="card panel" id="disputes">
             <p className="eyebrow">Disputes / refunds</p>
             <h2>With photo evidence</h2>
             {backendDisputes ? (backendDisputes.length ? backendDisputes.map((d) => (
-              <div className="row" key={d.id}><span>{d.issueType}<small>{d.orderId} · requested {money(Math.round(d.requestedAmountPaisa / 100))}</small></span><span className="badge warning">{d.status}</span></div>
+              <div className="row" key={d.id}><span>{d.issueType}<small>{d.orderId} · requested {money(Math.round(d.requestedAmountPaisa / 100))}</small></span><span className="badge badge-warning">{d.status}</span></div>
             )) : <p className="muted">No disputes in the backend yet.</p>) : (<>
-            <div className="row"><span>Missing item<small>DRP-0998 · customer photo attached</small></span><span className="badge warning">Review</span></div>
-            <div className="row"><span>Late delivery<small>DRP-0995 · rider delay reason pending</small></span><span className="badge warning">Review</span></div>
+            <div className="row"><span>Missing item<small>DRP-0998 · customer photo attached</small></span><span className="badge badge-warning">Review</span></div>
+            <div className="row"><span>Late delivery<small>DRP-0995 · rider delay reason pending</small></span><span className="badge badge-warning">Review</span></div>
             <div className="row"><span>Quality issue<small>DRP-0991 · vendor response received</small></span><span className="badge">Decision</span></div>
             </>)}
             <p className="muted">The refund approve or reject reason goes clearly to the customer, the vendor and the ledger.</p>
