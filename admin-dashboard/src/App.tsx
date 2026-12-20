@@ -74,7 +74,15 @@ export default function App() {
   const [filter, setFilter] = useState('All');
   const [confirmed, setConfirmed] = useState<string[]>([]);
   const [approvedPayouts, setApprovedPayouts] = useState<string[]>([]);
-  const [token, setToken] = useState(() => localStorage.getItem('dropoo_admin_token') ?? '');
+  // Admin token: sessionStorage only with expiry, never localStorage.
+  const [token, setToken] = useState(() => {
+    const saved = sessionStorage.getItem('dropoo_admin_token') ?? '';
+    const expiry = Number(sessionStorage.getItem('dropoo_admin_token_expiry') ?? 0);
+    if (saved && expiry > Date.now()) return saved;
+    sessionStorage.removeItem('dropoo_admin_token');
+    sessionStorage.removeItem('dropoo_admin_token_expiry');
+    return '';
+  });
   const [email, setEmail] = useState('admin@dropoo.local');
   const [password, setPassword] = useState('');
   const [loginMessage, setLoginMessage] = useState(token ? 'Admin token saved.' : 'Sign in as admin for backend data; otherwise prototype data is shown.');
@@ -163,7 +171,8 @@ export default function App() {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data?.error?.message ?? 'Login failed');
-      localStorage.setItem('dropoo_admin_token', data.accessToken);
+      sessionStorage.setItem('dropoo_admin_token', data.accessToken);
+      sessionStorage.setItem('dropoo_admin_token_expiry', String(Date.now() + 15 * 60 * 1000));
       setToken(data.accessToken);
       setLoginMessage('Admin signed in. Loading backend data.');
       await loadBackend(data.accessToken);
@@ -173,10 +182,10 @@ export default function App() {
   };
 
   const confirmCod = async (order: Order) => {
-    setConfirmed((current) => [...current, order.id]);
-    if (!token) return;
+    if (!token) { setLoginMessage('Sign in as admin to confirm COD. Nothing was confirmed.'); return; }
     try {
       await api(`/api/v1/admin/orders/${order.id}/confirm-cod`, { method: 'POST', body: JSON.stringify({ reason: 'Confirmed from admin dashboard' }) });
+      setConfirmed((current) => [...current, order.id]); // only after backend confirms
       await loadBackend();
     } catch (error) {
       setLoginMessage(error instanceof Error ? error.message : 'Confirm failed');
@@ -185,9 +194,9 @@ export default function App() {
 
   const setVendorStatus = async (vendor: any, status: string) => {
     if (!token) { setLoginMessage('Sign in as admin to approve or suspend a vendor.'); return; }
-    if (!window.confirm(`MSR 4096 approval: setting vendor ${vendor.name} to ${status} is high-risk. Device and fingerprint are required. Simulate prototype approval?`)) return;
+    if (!window.confirm(`MSR 4096 approval: setting vendor ${vendor.name} to ${status} is high-risk. Device and fingerprint are required. Production fails closed until real MSR 4096 is integrated; local dev uses the labelled prototype gate.`)) return;
     try {
-      await api(`/api/v1/admin/vendors/${vendor.id}`, { method: 'PATCH', headers: { 'x-msr96-approval': 'prototype-approved' }, body: JSON.stringify({ status, isOpen: status === 'approved', reason: `Admin ${status} from dashboard` }) });
+      await api(`/api/v1/admin/vendors/${vendor.id}`, { method: 'PATCH', headers: { ...(import.meta.env.DEV ? { 'x-msr96-approval': 'prototype-approved' } : {}) }, body: JSON.stringify({ status, isOpen: status === 'approved', reason: `Admin ${status} from dashboard` }) });
       setLoginMessage(`Vendor ${vendor.name}: ${status} (MSR 4096 + audit).`);
       await loadBackend();
     } catch (error) { setLoginMessage(error instanceof Error ? error.message : 'Vendor status failed'); }
@@ -206,16 +215,19 @@ export default function App() {
   const approveAndPay = async (payout: any) => {
     // MSR 4096 gate: payout approve/mark-paid is high-risk. This is a prototype
     // prompt; the real device and fingerprint 96 interface connects later.
-    if (!window.confirm('MSR 4096 approval: device and fingerprint are required to approve and mark a payout paid. Simulate prototype approval?')) return;
-    setApprovedPayouts((current) => [...current, payout.id ?? payout.vendor]);
-    if (!token || !payout.id) return;
+    if (!window.confirm('MSR 4096 approval: device and fingerprint are required to approve and mark a payout paid. Production fails closed until real MSR 4096 is integrated; local dev uses the labelled prototype gate.')) return;
+    if (!token || !payout.id) { setLoginMessage('Sign in as admin. Payout was not approved or paid.'); return; }
+    const providerReference = window.prompt('Enter the real bank/provider payment reference. Payout is marked paid only with this record:')?.trim();
+    if (!providerReference) { setLoginMessage('No payment reference entered; payout was not marked paid.'); return; }
     try {
-      await api(`/api/v1/admin/payouts/${payout.id}/approve`, { method: 'POST', headers: { 'x-msr96-approval': 'prototype-approved' }, body: JSON.stringify({ reason: 'Approved in dashboard with MSR96 prototype gate' }) });
+      await api(`/api/v1/admin/payouts/${payout.id}/approve`, { method: 'POST', headers: { ...(import.meta.env.DEV ? { 'x-msr96-approval': 'prototype-approved' } : {}) }, body: JSON.stringify({ reason: 'Approved in dashboard with MSR 4096 approval' }) });
       await api(`/api/v1/admin/payouts/${payout.id}/mark-paid`, {
         method: 'POST',
-        headers: { 'Idempotency-Key': `dashboard-pay-${payout.id}`, 'x-msr96-approval': 'prototype-approved' },
-        body: JSON.stringify({ providerReference: `dashboard-${payout.id}` }),
+        headers: { 'Idempotency-Key': `dashboard-pay-${payout.id}`, ...(import.meta.env.DEV ? { 'x-msr96-approval': 'prototype-approved' } : {}) },
+        body: JSON.stringify({ providerReference }),
       });
+      setApprovedPayouts((current) => [...current, payout.id]); // only after backend records payment
+      setLoginMessage(`Payout paid and recorded with reference ${providerReference}.`);
       await loadBackend();
     } catch (error) {
       setLoginMessage(error instanceof Error ? error.message : 'Payout failed');
@@ -224,15 +236,15 @@ export default function App() {
 
   const saveTaxRates = async () => {
     if (!token) { setLoginMessage('Sign in as admin to set tax and rates.'); return; }
-    if (!window.confirm('MSR 4096 approval: admin is changing service charges, commission and tax config. Device and fingerprint are required. Simulate prototype approval?')) return;
+    if (!window.confirm('MSR 4096 approval: admin is changing service charges, commission and tax config. Device and fingerprint are required. Production fails closed until real MSR 4096 is integrated; local dev uses the labelled prototype gate.')) return;
     const pct = (v: string) => Math.round(Number(v) * 100);
     try {
-      await api('/api/v1/admin/tax-config', { method: 'PATCH', headers: { 'x-msr96-approval': 'prototype-approved' }, body: JSON.stringify({
+      await api('/api/v1/admin/tax-config', { method: 'PATCH', headers: { ...(import.meta.env.DEV ? { 'x-msr96-approval': 'prototype-approved' } : {}) }, body: JSON.stringify({
         praRestaurantSalesTax: { cashOrCodRateBps: pct(taxForm.praCash), cardWalletQrRateBps: pct(taxForm.praDigital) },
         fbrEcommerceWithholding: { codAtlRateBps: pct(taxForm.fbrCodAtl), codNonAtlRateBps: pct(taxForm.fbrCodNonAtl), digitalAtlRateBps: pct(taxForm.fbrDigitalAtl), digitalNonAtlRateBps: pct(taxForm.fbrDigitalNonAtl) },
         reason: 'Admin tax config set from dashboard',
       }) });
-      await api('/api/v1/admin/rates', { method: 'PATCH', headers: { 'x-msr96-approval': 'prototype-approved' }, body: JSON.stringify({
+      await api('/api/v1/admin/rates', { method: 'PATCH', headers: { ...(import.meta.env.DEV ? { 'x-msr96-approval': 'prototype-approved' } : {}) }, body: JSON.stringify({
         commissionBps: { home_kitchen: pct(ratesForm.homeKitchen), bakery: pct(ratesForm.bakery), small_restaurant: pct(ratesForm.smallRestaurant), meal_plan: pct(ratesForm.mealPlan) },
         serviceFee: { bps: pct(ratesForm.serviceFee), minPaisa: Math.round(Number(ratesForm.serviceMin) * 100), maxPaisa: Math.round(Number(ratesForm.serviceMax) * 100) },
         reason: 'Admin service charges/commission set from dashboard',

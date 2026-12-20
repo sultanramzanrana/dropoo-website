@@ -13,6 +13,7 @@ type Vendor = {
   commission: string;
   items: MenuItem[];
   status?: string; orderable?: boolean; orderabilityMessage?: string;
+  publicCoordinates?: { latitude: number; longitude: number };
 };
 type CartLine = { vendorId: string; vendorName: string; vendorType: VendorType; name: string; price: number; qty: number };
 type Quote = { serviceFeePaisa: number; deliveryFeePaisa: number; salesTaxPaisa: number; salesTaxRateBps: number; withholdingTaxPaisa: number; totalPaisa: number; vendorNetPaisa: number; riderFloorPayPaisa: number };
@@ -23,7 +24,7 @@ const categories = ['All', 'Home Kitchen', 'Meal Plan', 'Bakery'];
 const fallbackVendors: Vendor[] = [
   {
     id: 'hadia-kitchen', name: "Hadia's Kitchen", vendorType: 'home_kitchen', typeLabel: 'Home Kitchen', publicArea: 'J2 Johar Town', rating: 4.9, time: '35–45 min', commission: '8%',
-    status: 'verifying', orderable: false, orderabilityMessage: 'Not approved yet — ordering is closed', items: [
+    status: 'verifying', orderable: false, orderabilityMessage: 'Not approved yet — ordering is closed', publicCoordinates: { latitude: 31.4697, longitude: 74.2728 }, items: [
       { name: 'Chicken Biryani', price: 450, note: 'Friday special, raita included' },
       { name: 'Lentil and Rice Thali', price: 380, note: 'Light home-style meal' },
       { name: 'Weekly Lunch Plan', price: 2400, note: '6 lunch, student/office friendly' },
@@ -31,14 +32,14 @@ const fallbackVendors: Vendor[] = [
   },
   {
     id: 'homely-bites', name: 'Homely Bites', vendorType: 'home_kitchen', typeLabel: 'Home Kitchen', publicArea: 'Johar Town', rating: 4.8, time: '30–40 min', commission: '8%',
-    status: 'verifying', orderable: false, orderabilityMessage: 'Not approved yet — ordering is closed', items: [
+    status: 'verifying', orderable: false, orderabilityMessage: 'Not approved yet — ordering is closed', publicCoordinates: { latitude: 31.4650, longitude: 74.2800 }, items: [
       { name: 'Home Roti and Vegetables', price: 350, note: 'Fresh daily menu' },
       { name: 'Chicken Qorma Meal', price: 620, note: 'Family dinner pack option' },
     ],
   },
   {
     id: 'crumbs-bakers', name: 'Crumbs The Bakers', vendorType: 'bakery', typeLabel: 'Bakery', publicArea: 'Johar Town', rating: 4.9, time: 'Pre-order', commission: '8%',
-    status: 'verifying', orderable: false, orderabilityMessage: 'Not approved yet — ordering is closed', items: [
+    status: 'verifying', orderable: false, orderabilityMessage: 'Not approved yet — ordering is closed', publicCoordinates: { latitude: 31.4720, longitude: 74.2650 }, items: [
       { name: 'Sourdough Loaf', price: 850, note: 'Fresh-to-order' },
       { name: 'Banana Bread', price: 650, note: 'Tea time favourite' },
     ],
@@ -51,10 +52,22 @@ function moneyFromRupees(value: number) {
 function moneyFromPaisa(value: number) {
   return moneyFromRupees(Math.round(value / 100));
 }
-function localQuote(foodTotalRupees: number): Quote {
+export function haversineKm(a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }): number {
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const h = Math.sin(rad(b.latitude - a.latitude) / 2) ** 2
+    + Math.cos(rad(a.latitude)) * Math.cos(rad(b.latitude)) * Math.sin(rad(b.longitude - a.longitude) / 2) ** 2;
+  return Math.round(6371 * 2 * Math.asin(Math.sqrt(h)) * 1000) / 1000;
+}
+function localQuote(foodTotalRupees: number, distanceKm: number | null): Quote {
   const foodPaisa = foodTotalRupees * 100;
   const serviceFeePaisa = Math.min(7500, Math.max(2000, Math.round(foodPaisa * 0.04)));
-  const deliveryFeePaisa = foodPaisa > 0 ? 12900 : 0;
+  // Delivery fee from real distance band only; unknown distance = no fee
+  // shown as final (location required), never a hardcoded default.
+  const band = distanceKm === null ? null
+    : distanceKm <= 2 ? { fee: 9900, rider: 12000 }
+    : distanceKm <= 3 ? { fee: 12900, rider: 15000 }
+    : distanceKm <= 4 ? { fee: 15900, rider: 18000 } : null;
+  const deliveryFeePaisa = foodPaisa > 0 && band ? band.fee : 0;
   // Punjab COD default: PRA sales tax 16% on food+service fee, shown separately.
   const salesTaxPaisa = Math.round((foodPaisa + serviceFeePaisa) * 0.16);
   const withholdingTaxPaisa = Math.round((foodPaisa + salesTaxPaisa) * 0.04); // unknown ATL = non-ATL preview
@@ -66,7 +79,7 @@ function localQuote(foodTotalRupees: number): Quote {
     withholdingTaxPaisa,
     totalPaisa: foodPaisa + serviceFeePaisa + deliveryFeePaisa + salesTaxPaisa,
     vendorNetPaisa: foodPaisa - Math.round(foodPaisa * 0.08) - withholdingTaxPaisa,
-    riderFloorPayPaisa: 15000,
+    riderFloorPayPaisa: band ? band.rider : 0,
   };
 }
 
@@ -79,12 +92,15 @@ export default function App() {
     { vendorId: 'hadia-kitchen', vendorName: "Hadia's Kitchen", vendorType: 'home_kitchen', name: 'Chicken Biryani', price: 450, qty: 2 },
     { vendorId: 'hadia-kitchen', vendorName: "Hadia's Kitchen", vendorType: 'home_kitchen', name: 'Lentil and Rice Thali', price: 380, qty: 1 },
   ]);
-  const [quote, setQuote] = useState<Quote>(() => localQuote(1280));
+  const [customerCoordinates, setCustomerCoordinates] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [cartMessage, setCartMessage] = useState('');
+  const [quote, setQuote] = useState<Quote>(() => localQuote(1280, null));
   const [form, setForm] = useState({ name: '', phone: '', block: 'J', area: 'Johar Town', address: '' });
   const [orderState, setOrderState] = useState<'idle' | 'msr96' | 'sending' | 'placed' | 'error'>('idle');
   const [orderMessage, setOrderMessage] = useState('');
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
-  const [token, setToken] = useState(() => localStorage.getItem('dropoo_customer_token') ?? '');
+  // Token in sessionStorage only (cleared when tab/app closes), never localStorage.
+  const [token, setToken] = useState(() => sessionStorage.getItem('dropoo_customer_token') ?? '');
   const [otp, setOtp] = useState('');
   const [otpMessage, setOtpMessage] = useState('');
   const [history, setHistory] = useState<any[]>([]);
@@ -93,6 +109,9 @@ export default function App() {
 
   const foodTotal = cart.reduce((sum, line) => sum + line.price * line.qty, 0);
   const primaryVendor = cart[0];
+  const primaryVendorRecord = vendors.find((v) => v.id === primaryVendor?.vendorId);
+  const distanceKm = customerCoordinates && primaryVendorRecord?.publicCoordinates
+    ? haversineKm(primaryVendorRecord.publicCoordinates, customerCoordinates) : null;
   const primaryOrderable = vendors.find((v) => v.id === primaryVendor?.vendorId)?.orderable === true;
 
   useEffect(() => {
@@ -102,20 +121,20 @@ export default function App() {
         setApiStatus('online');
         if (Array.isArray(data.data)) setVendors((current) => current.map((v) => {
           const live = data.data.find((x: any) => x.id === v.id);
-          return live ? { ...v, status: live.status, orderable: live.orderable === true, orderabilityMessage: live.orderability?.message } : v;
+          return live ? { ...v, status: live.status, orderable: live.orderable === true, orderabilityMessage: live.orderability?.message, publicCoordinates: live.publicCoordinates ?? v.publicCoordinates } : v;
         }));
       })
       .catch(() => setApiStatus('fallback'));
   }, []);
 
   useEffect(() => {
-    setQuote(localQuote(foodTotal));
-    if (!primaryVendor || foodTotal === 0) return;
+    setQuote(localQuote(foodTotal, distanceKm));
+    if (!primaryVendor || foodTotal === 0 || !customerCoordinates) return;
     const controller = new AbortController();
     fetch(`${API_URL}/api/v1/customer/cart/quote`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ vendorId: primaryVendor.vendorId, vendorType: primaryVendor.vendorType, foodSubtotalPaisa: foodTotal * 100, distanceKm: 2.6, paymentMethod: 'cod' }),
+      body: JSON.stringify({ vendorId: primaryVendor.vendorId, vendorType: primaryVendor.vendorType, foodSubtotalPaisa: foodTotal * 100, customerCoordinates, paymentMethod: 'cod' }),
       signal: controller.signal,
     })
       .then((response) => response.ok ? response.json() : Promise.reject(new Error('Quote offline')))
@@ -125,7 +144,7 @@ export default function App() {
       })
       .catch(() => undefined);
     return () => controller.abort();
-  }, [foodTotal, primaryVendor?.vendorType]);
+  }, [foodTotal, primaryVendor?.vendorType, customerCoordinates, distanceKm]);
 
   const filtered = useMemo(() => vendors.filter((vendor) => {
     const matchesCategory = category === 'All' || vendor.typeLabel === category || vendor.items.some((item) => item.name.toLowerCase().includes(category.toLowerCase()));
@@ -134,6 +153,12 @@ export default function App() {
   }), [vendors, category, query]);
 
   const addItem = (vendor: Vendor, item: MenuItem) => {
+    // One-vendor cart: mixing vendors in one order is blocked clearly.
+    if (cart.length > 0 && cart[0].vendorId !== vendor.id) {
+      setCartMessage(`One order can contain items from one vendor only. Your cart has ${cart[0].vendorName}; please finish or clear that order before adding from ${vendor.name}.`);
+      return;
+    }
+    setCartMessage('');
     setOrderState('idle');
     setIdempotencyKey(crypto.randomUUID());
     setCart((current) => {
@@ -148,17 +173,26 @@ export default function App() {
     setOrderState('sending');
     setOrderMessage('');
     try {
+      if (!token) throw new Error('Please sign in first; orders are placed from your customer account.');
+      if (!customerCoordinates) throw new Error('Please share your location so delivery distance and price are calculated from your real location.');
       const response = await fetch(`${API_URL}/api/v1/customer/orders`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey, 'x-msr96-approval': 'prototype-approved' },
+        headers: {
+          'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey,
+          Authorization: `Bearer ${token}`,
+          // Prototype approval header is sent ONLY in local dev builds.
+          // Production builds never send it; the backend gate fails closed
+          // until real MSR 4096 device + fingerprint is integrated.
+          ...(import.meta.env.DEV ? { 'x-msr96-approval': 'prototype-approved' } : {}),
+        },
         body: JSON.stringify({
           customerName: form.name,
           customerPhone: form.phone,
           vendorId: primaryVendor.vendorId,
           vendorType: primaryVendor.vendorType,
-          distanceKm: 2.6,
+          customerCoordinates,
           address: { block: form.block, area: form.area, fullAddress: form.address },
-          items: cart.map((line) => ({ name: line.name, unitPricePaisa: line.price * 100, quantity: line.qty })),
+          items: cart.map((line) => ({ vendorId: line.vendorId, name: line.name, unitPricePaisa: line.price * 100, quantity: line.qty })),
         }),
       });
       const data = await response.json().catch(() => ({}));
@@ -199,8 +233,8 @@ export default function App() {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data?.error?.message ?? 'OTP verify failed');
-      localStorage.setItem('dropoo_customer_token', data.accessToken);
-      localStorage.setItem('dropoo_customer_refresh', data.refreshToken);
+      sessionStorage.setItem('dropoo_customer_token', data.accessToken);
+      sessionStorage.setItem('dropoo_customer_refresh', data.refreshToken);
       setToken(data.accessToken);
       setOtpMessage('Signed in. Your address and order history are now linked to your account.');
       void loadHistory(data.accessToken);
@@ -324,9 +358,18 @@ export default function App() {
         <div>
           <p className="eyebrow dark">Cart · COD</p>
           <h2>Final price, clear upfront</h2>
+          {cartMessage && <p className="message error">{cartMessage}</p>}
+          <div className="price-row"><span>Delivery distance</span><span>{distanceKm === null ? 'Location required' : `${distanceKm.toFixed(2)} km (vendor to you)`}</span></div>
+          <button type="button" className="primary" onClick={() => {
+            if (!navigator.geolocation) { setCartMessage('Location is not available on this device; delivery price cannot be calculated without it.'); return; }
+            navigator.geolocation.getCurrentPosition(
+              (pos) => setCustomerCoordinates({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
+              () => setCartMessage('Location permission denied; delivery distance and final price need your location.'),
+            );
+          }}>{customerCoordinates ? 'Location set ✓' : 'Use my location for delivery price'}</button>
           {cart.map((line) => <div className="price-row" key={`${line.vendorId}-${line.name}`}><span>{line.name} × {line.qty}</span><strong>{moneyFromRupees(line.price * line.qty)}</strong></div>)}
           <div className="price-row"><span>Service fee</span><span>{moneyFromPaisa(quote.serviceFeePaisa)}</span></div>
-          <div className="price-row"><span>Delivery 2–3 km</span><span>{moneyFromPaisa(quote.deliveryFeePaisa)}</span></div>
+          <div className="price-row"><span>Delivery{distanceKm === null ? ' (location required)' : ` (${distanceKm.toFixed(2)} km)`}</span><span>{moneyFromPaisa(quote.deliveryFeePaisa)}</span></div>
           <div className="price-row"><span>PRA Punjab sales tax ({(quote.salesTaxRateBps ?? 1600) / 100}% COD)</span><span>{moneyFromPaisa(quote.salesTaxPaisa ?? 0)}</span></div>
           <div className="price-row total"><span>Total COD</span><strong>{moneyFromPaisa(quote.totalPaisa)}</strong></div>
           <p className="muted">Tax is a separate line in the final price. Vendor net preview after commission and FBR withholding {moneyFromPaisa(quote.vendorNetPaisa)} · Rider floor {moneyFromPaisa(quote.riderFloorPayPaisa)}</p>
@@ -343,8 +386,8 @@ export default function App() {
           {orderState === 'msr96' && (
             <div className="message" role="dialog" aria-label="MSR 4096 payment approval">
               <strong>MSR 4096 payment approval</strong>
-              <p>Device and fingerprint approval is required before final COD payment confirmation. Browsing, menu and cart stay easy; 96 applies only to payment confirmation. In this prototype the button simulates approval; the real 96 interface connects later.</p>
-              <button type="button" className="primary" onClick={() => void submitOrder()}>Approve with device and fingerprint (prototype)</button>
+              <p>Device and fingerprint approval is required before final COD payment confirmation. Browsing, menu and cart stay easy; 96 applies only to payment confirmation. Production builds never simulate approval: the backend fails closed until the real 96 interface is integrated. Local dev builds use the labelled prototype gate.</p>
+              <button type="button" className="primary" onClick={() => void submitOrder()}>{import.meta.env.DEV ? 'Approve with device and fingerprint (prototype-dev)' : 'Approve with device and fingerprint'}</button>
               <button type="button" onClick={() => setOrderState('idle')}>Cancel</button>
             </div>
           )}

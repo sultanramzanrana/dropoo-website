@@ -1,7 +1,13 @@
 export const API_URL = (import.meta as any).env?.VITE_API_URL ?? 'http://localhost:4000';
 
+// Separate vendor and rider apps: token is sessionStorage only and scoped
+// to the locked app role, so a vendor login can never appear in rider app.
+export const APP_ROLE: 'vendor' | 'rider' =
+  (import.meta as any).env?.VITE_DROPOO_APP_ROLE === 'rider' ? 'rider' : 'vendor';
+const tokenKey = `dropoo_${APP_ROLE}_token`;
+const refreshKey = `dropoo_${APP_ROLE}_refresh`;
 export function opsToken(): string {
-  return localStorage.getItem('dropoo_ops_token') ?? '';
+  return sessionStorage.getItem(tokenKey) ?? '';
 }
 
 export async function api(path: string, init: RequestInit = {}): Promise<any> {
@@ -41,7 +47,7 @@ export async function verifyOtp(phone: string, role: 'vendor' | 'rider', otp: st
     method: 'POST',
     body: JSON.stringify({ phone, role, purpose: 'login', otp }),
   });
-  localStorage.setItem('dropoo_ops_token', data.accessToken);
-  localStorage.setItem('dropoo_ops_refresh', data.refreshToken);
+  sessionStorage.setItem(tokenKey, data.accessToken);
+  sessionStorage.setItem(refreshKey, data.refreshToken);
   return data;
 }
