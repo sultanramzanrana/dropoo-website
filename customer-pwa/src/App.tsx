@@ -87,6 +87,7 @@ export default function App() {
   const [vendors, setVendors] = useState<Vendor[]>(fallbackVendors);
   const [apiStatus, setApiStatus] = useState<'checking' | 'online' | 'fallback'>('checking');
   const [query, setQuery] = useState('');
+  const [nav, setNav] = useState('Home');
   const [category, setCategory] = useState('All');
   const [cart, setCart] = useState<CartLine[]>([
     { vendorId: 'hadia-kitchen', vendorName: "Hadia's Kitchen", vendorType: 'home_kitchen', name: 'Chicken Biryani', price: 450, qty: 2 },
@@ -396,7 +397,7 @@ export default function App() {
         </form>
       </section>
 
-      <nav className="bottom-nav" aria-label="Customer"><a href="#top">Home</a><a href="#menu">Menu</a><a href="#cart">Cart</a><a href="#account">Account</a></nav>
+      <nav className="bottom-nav" aria-label="Customer"><a href="#top" className={nav === 'Home' ? 'active' : ''} aria-current={nav === 'Home' ? 'page' : undefined} onClick={() => setNav('Home')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg><span>Home</span></a><a href="#menu" className={nav === 'Menu' ? 'active' : ''} aria-current={nav === 'Menu' ? 'page' : undefined} onClick={() => setNav('Menu')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Menu</span></a><a href="#cart" className={nav === 'Cart' ? 'active' : ''} aria-current={nav === 'Cart' ? 'page' : undefined} onClick={() => setNav('Cart')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 12.2A2 2 0 0 0 9.4 18h7.9a2 2 0 0 0 2-1.6L21 8H6M9 21h.01M18 21h.01"/></svg><span>Cart</span></a><a href="#account" className={nav === 'Account' ? 'active' : ''} aria-current={nav === 'Account' ? 'page' : undefined} onClick={() => setNav('Account')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg><span>Account</span></a></nav>
       <footer>Prototype: a real order goes through only with an approved vendor and the PostgreSQL backend online.</footer>
     </main>
   );

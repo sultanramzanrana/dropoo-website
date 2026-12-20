@@ -48,8 +48,20 @@ a{color:var(--d-blue)}
 /* Sidebar (dashboards) + bottom nav (mobile apps) */
 .sidebar{background:linear-gradient(180deg,var(--d-blue-deep),var(--d-blue));color:#fff}
 .sidebar a{color:rgba(255,255,255,.86);text-decoration:none;font-weight:800}
+/* Footer / bottom nav: real pill buttons, never bare text */
+.sidebar nav{display:grid;gap:8px}
+.sidebar nav a{display:flex;align-items:center;min-height:50px;padding:12px 14px;border:1.5px solid rgba(255,255,255,.30);border-radius:14px;background:rgba(255,255,255,.10);box-shadow:0 4px 12px rgba(7,47,95,.18)}
+.sidebar nav a:hover{background:rgba(255,255,255,.20);color:#fff}
+.sidebar nav a.active{background:var(--d-orange);border-color:var(--d-orange);color:#fff;box-shadow:0 8px 18px rgba(249,115,22,.35)}
 .bottom-nav{display:none}
-@media(max-width:767px){.bottom-nav{position:fixed;inset:auto 0 0 0;z-index:20;display:grid;grid-auto-flow:column;background:#fff;border-top:1px solid var(--d-line);padding:8px 4px calc(8px + env(safe-area-inset-bottom))}.bottom-nav a{display:grid;place-items:center;gap:2px;color:var(--d-muted);text-decoration:none;font-size:12px;font-weight:800}.bottom-nav a.active,.bottom-nav a:active{color:var(--d-orange)}body{padding-bottom:64px}}
+@media(max-width:767px){
+.bottom-nav{position:fixed;inset:auto 10px calc(10px + env(safe-area-inset-bottom)) 10px;z-index:20;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;background:rgba(255,255,255,.97);border:1.5px solid var(--d-line);border-radius:22px;padding:8px;box-shadow:0 14px 34px rgba(7,47,95,.22)}
+.bottom-nav a{display:grid;place-items:center;align-content:center;gap:3px;min-height:58px;padding:8px 4px;border:1.5px solid var(--d-line);border-radius:16px;background:var(--d-soft);color:var(--d-blue);text-decoration:none;font-size:12px;font-weight:900;line-height:1;box-shadow:0 4px 12px rgba(11,79,156,.10);-webkit-tap-highlight-color:transparent}
+.bottom-nav a svg{width:22px;height:22px}
+.bottom-nav a.active{background:var(--d-orange);border-color:var(--d-orange);color:#fff;box-shadow:0 8px 18px rgba(249,115,22,.38)}
+.bottom-nav a:active{transform:translateY(1px);background:var(--d-blue);border-color:var(--d-blue);color:#fff}
+.bottom-nav a:focus-visible{outline:3px solid var(--d-orange);outline-offset:2px}
+body{padding-bottom:106px}}
 /* Utilities */
 .d-flex{display:flex}.d-grid{display:grid}.flex-wrap{flex-wrap:wrap}
 .align-items-center{align-items:center}.justify-content-between{justify-content:space-between}.justify-content-center{justify-content:center}
