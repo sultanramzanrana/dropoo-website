@@ -1,6 +1,4 @@
 import { useEffect, useState } from 'react';
-import { IonBadge, IonButton, IonCard, IonCardContent, IonCardHeader, IonCardSubtitle, IonCardTitle, IonIcon, IonItem, IonLabel, IonList, IonProgressBar, IonToggle } from '@ionic/react';
-import { receiptOutline, storefrontOutline, walletOutline } from 'ionicons/icons';
 import { liveOrders } from '../data/mockData';
 import { money } from '../money';
 import { api, isAccountNotLinked, opsToken } from '../api';
@@ -63,15 +61,15 @@ export default function VendorScreen() {
 
   return (
     <div className="screen-stack">
-      <IonCard className="hero-card">
-        <IonCardHeader>
-          <IonCardSubtitle>Vendor Panel · Home Kitchen</IonCardSubtitle>
-          <IonCardTitle>Hadia's Kitchen</IonCardTitle>
-        </IonCardHeader>
-        <IonCardContent>
+      <section className="card hero">
+        <div className="card-head">
+          <p className="eyebrow">Vendor Panel · Home Kitchen</p>
+          <h2>Hadia's Kitchen</h2>
+        </div>
+        <div>
           <div className="toggle-row">
             <span>{open ? 'Shop is open' : 'Shop is closed'}</span>
-            <IonToggle checked={open} onIonChange={(event) => void toggleOpen(event.detail.checked)} />
+            <button className={open ? "switch on" : "switch"} aria-pressed={open} onClick={() => void toggleOpen(!open)}>{open ? "Open" : "Closed"}</button>
           </div>
           <p>Commission 8% · Next-day payout · Clear ledger for every order. The exact home address is never shown to customers.</p>
           <div className="stat-grid">
@@ -79,64 +77,64 @@ export default function VendorScreen() {
             <div><strong>{ledgerNet !== null ? money(Math.round(ledgerNet / 100)) : 'Rs 16,560'}</strong><span>{ledgerNet !== null ? 'Ledger net' : 'Tomorrow payout (prototype)'}</span></div>
             <div><strong>4.9 ★</strong><span>Rating</span></div>
           </div>
-          <IonProgressBar value={0.9} color="primary" />
+          <div className="bar"><span style={{width:"90%"}} /></div>
           <p className="muted">You are near the cap. The shop auto-pauses after 20 orders to protect quality.</p>
-        </IonCardContent>
-      </IonCard>
+        </div>
+      </section>
 
-      <IonCard>
-        <IonCardHeader>
-          <IonCardSubtitle>Owner · Branches · Managers</IonCardSubtitle>
-          <IonCardTitle>Ek owner, zyada branches, zyada managers</IonCardTitle>
-        </IonCardHeader>
-        <IonCardContent>
+      <section className="card">
+        <div className="card-head">
+          <p className="eyebrow">Owner · Branches · Managers</p>
+          <h2>One owner, many branches, many managers</h2>
+        </div>
+        <div>
           <p>The vendor is the restaurant owner. A manager is staff under the owner and sees only owner-granted branch(es). Other branches appear only if the owner grants all-branch access. A manager cannot change payouts, commission or ownership.</p>
-          <IonList lines="full">
+          <ul className="list">
             {(branches ?? [{ id: 'j2', name: 'J2 Main Branch (prototype)', publicArea: 'J2 Johar Town' }, { id: 'g1', name: 'G1 Branch (prototype)', publicArea: 'G1 Johar Town' }]).map((b: any) => (
-              <IonItem key={b.id}><IonLabel><h2>{b.name}</h2><p>{b.publicArea}</p></IonLabel></IonItem>
+              <li key={b.id} className="row"><div className="grow"><h2>{b.name}</h2><p>{b.publicArea}</p></div></li>
             ))}
-          </IonList>
+          </ul>
           <p className="muted">{managers ? `Managers (owner view): ${managers.length}` : 'The manager list is visible to the owner only. The owner grants manager access with MSR 4096 approval.'}</p>
-        </IonCardContent>
-      </IonCard>
+        </div>
+      </section>
 
-      <IonCard>
-        <IonCardHeader>
-          <IonCardSubtitle>Live orders</IonCardSubtitle>
-          <IonCardTitle>Cooking queue</IonCardTitle>
-        </IonCardHeader>
-        <IonCardContent>
+      <section className="card">
+        <div className="card-head">
+          <p className="eyebrow">Live orders</p>
+          <h2>Cooking queue</h2>
+        </div>
+        <div>
           <p className="muted">{apiNote}</p>
-          <IonList lines="full">
+          <ul className="list">
             {displayOrders.map((order) => (
-              <IonItem key={order.id}>
-                <IonIcon icon={storefrontOutline} slot="start" />
-                <IonLabel>
+              <li key={order.id} className="row">
+                
+                <div className="grow">
                   <h2>{order.label} · {ready.includes(order.id) ? 'Ready for rider' : order.status}</h2>
                   <p>{order.customerArea} · COD {money(order.cod)} · Prep timer 18 min</p>
-                </IonLabel>
-                <IonButton slot="end" size="small" disabled={ready.includes(order.id)} onClick={() => void markReady(order.raw)}>
+                </div>
+                <button className="btn primary" disabled={ready.includes(order.id)} onClick={() => void markReady(order.raw)}>
                   {ready.includes(order.id) ? 'Ready ✓' : 'Ready'}
-                </IonButton>
-              </IonItem>
+                </button>
+              </li>
             ))}
-          </IonList>
-        </IonCardContent>
-      </IonCard>
+          </ul>
+        </div>
+      </section>
 
-      <IonCard>
-        <IonCardHeader>
-          <IonCardSubtitle><IonIcon icon={receiptOutline} /> Per-order ledger</IonCardSubtitle>
-          <IonCardTitle>Har rupee clear</IonCardTitle>
-        </IonCardHeader>
-        <IonCardContent>
+      <section className="card">
+        <div className="card-head">
+          <p className="eyebrow"> Per-order ledger</p>
+          <h2>Every rupee, clear</h2>
+        </div>
+        <div>
           <div className="price-row"><span>Food sales</span><strong>Rs 18,000</strong></div>
           <div className="price-row"><span>Commission 8%</span><span>- Rs 1,440</span></div>
           <div className="price-row"><span>Forced discount</span><span>Rs 0</span></div>
           <div className="price-row total-row"><span>Net payout</span><strong>Rs 16,560</strong></div>
-          <IonBadge color="success"><IonIcon icon={walletOutline} /> Next-day payout scheduled</IonBadge>
-        </IonCardContent>
-      </IonCard>
+          <span className="badge"> Next-day payout scheduled</span>
+        </div>
+      </section>
     </div>
   );
 }

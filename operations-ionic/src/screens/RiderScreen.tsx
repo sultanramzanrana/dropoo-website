@@ -1,6 +1,4 @@
 import { useEffect, useState } from 'react';
-import { IonBadge, IonButton, IonCard, IonCardContent, IonCardHeader, IonCardSubtitle, IonCardTitle, IonIcon, IonItem, IonLabel, IonList, IonProgressBar, IonToggle } from '@ionic/react';
-import { bicycleOutline, cashOutline, keyOutline, navigateOutline } from 'ionicons/icons';
 import { liveOrders } from '../data/mockData';
 import { money } from '../money';
 import { api, isAccountNotLinked, opsToken } from '../api';
@@ -110,15 +108,15 @@ export default function RiderScreen() {
 
   return (
     <div className="screen-stack">
-      <IonCard className="hero-card">
-        <IonCardHeader>
-          <IonCardSubtitle>Rider Panel · Johar Town</IonCardSubtitle>
-          <IonCardTitle>Fair pay, clear upfront</IonCardTitle>
-        </IonCardHeader>
-        <IonCardContent>
+      <section className="card hero">
+        <div className="card-head">
+          <p className="eyebrow">Rider Panel · Johar Town</p>
+          <h2>Fair pay, clear upfront</h2>
+        </div>
+        <div>
           <div className="toggle-row">
             <span>{online ? 'Online · lunch peak' : 'Offline'}</span>
-            <IonToggle checked={online} onIonChange={(event) => void toggleOnline(event.detail.checked)} />
+            <button className={online ? "switch on" : "switch"} aria-pressed={online} onClick={() => void toggleOnline(!online)}>{online ? "Online" : "Offline"}</button>
           </div>
           <p>No bid-down auction. Distance, wait, COD cash and total pay are clear before you accept a job.</p>
           <div className="stat-grid">
@@ -126,63 +124,63 @@ export default function RiderScreen() {
             <div><strong>12</strong><span>Deliveries</span></div>
             <div><strong>4.9 ★</strong><span>Rating</span></div>
           </div>
-        </IonCardContent>
-      </IonCard>
+        </div>
+      </section>
 
-      <IonCard>
-        <IonCardHeader>
-          <IonCardSubtitle>Job offers</IonCardSubtitle>
-          <IonCardTitle>Pay never below the floor</IonCardTitle>
-        </IonCardHeader>
-        <IonCardContent>
+      <section className="card">
+        <div className="card-head">
+          <p className="eyebrow">Job offers</p>
+          <h2>Pay never below the floor</h2>
+        </div>
+        <div>
           <p className="muted">{apiNote}</p>
-          <IonList lines="full">
+          <ul className="list">
             {displayOffers.map((order) => (
-              <IonItem key={order.id}>
-                <IonIcon icon={bicycleOutline} slot="start" />
-                <IonLabel>
+              <li key={order.id} className="row">
+                
+                <div className="grow">
                   <h2>{order.vendor} → {order.customerArea}</h2>
                   <p>Pay {money(order.riderPay)} · COD {money(order.cod)} · Wait ~5 min</p>
-                  <IonBadge color="success">Floor pay locked</IonBadge>
-                </IonLabel>
-                <IonButton slot="end" size="small" disabled={!online || accepted === order.id} onClick={() => void accept(order.raw)}>
+                  <span className="badge">Floor pay locked</span>
+                </div>
+                <button className="btn primary" disabled={!online || accepted === order.id} onClick={() => void accept(order.raw)}>
                   {accepted === order.id ? 'Accepted' : 'Accept'}
-                </IonButton>
-              </IonItem>
+                </button>
+              </li>
             ))}
-          </IonList>
+          </ul>
 
           {accepted && step === 'pickup' && (
             <div className="success-box">
               <strong>{accepted} accepted.</strong>
-              <span><IonIcon icon={navigateOutline} /> Show the pickup code: PK-731. Confirm the food photo.</span>
-              <IonButton expand="block" onClick={() => void pickup()}>Picked up</IonButton>
+              <span> Show the pickup code: PK-731. Confirm the food photo.</span>
+              <button className="btn primary big" onClick={() => void pickup()}>Picked up</button>
             </div>
           )}
           {accepted && step === 'delivered' && (
             <div className="success-box">
               <strong>Delivery step.</strong>
-              <span><IonIcon icon={keyOutline} /> Verify the customer delivery code, then COD cash is recorded.</span>
-              <input value={deliveryOtp} onChange={(e) => setDeliveryOtp(e.target.value)} placeholder="Delivery OTP" inputMode="numeric" style={{ padding: 12, borderRadius: 12, border: '1px solid #cbd5e1' }} />
-              <IonButton expand="block" color="success" onClick={() => void deliver()}>OTP verify · Delivered</IonButton>
+              <span> Verify the customer delivery code, then COD cash is recorded.</span>
+              <input value={deliveryOtp} onChange={(e) => setDeliveryOtp(e.target.value)} placeholder="Delivery OTP" inputMode="numeric" className="code-input" />
+              <button className="btn primary big" onClick={() => void deliver()}>OTP verify · Delivered</button>
             </div>
           )}
-        </IonCardContent>
-      </IonCard>
+        </div>
+      </section>
 
-      <IonCard>
-        <IonCardHeader>
-          <IonCardSubtitle><IonIcon icon={cashOutline} /> COD cash safety</IonCardSubtitle>
-          <IonCardTitle>Same-day cash-drop</IonCardTitle>
-        </IonCardHeader>
-        <IonCardContent>
+      <section className="card">
+        <div className="card-head">
+          <p className="eyebrow"> COD cash safety</p>
+          <h2>Same-day cash-drop</h2>
+        </div>
+        <div>
           <div className="price-row"><span>Cash in hand</span><strong>{cashInHand !== null ? money(Math.round(cashInHand / 100)) : 'Rs 1,958 (prototype)'}</strong></div>
           <div className="price-row"><span>Cash limit</span><span>Rs 10,000</span></div>
-          <IonProgressBar value={0.196} color="warning" />
+          <div className="bar"><span style={{width:"20%"}} /></div>
           <p className="muted">You are within the limit. Cash-drop is verified at shift end, and any short or excess shows clearly in the ledger.</p>
-          <IonButton expand="block" fill="outline" onClick={() => void cashDrop()}>Submit cash-drop</IonButton>
-        </IonCardContent>
-      </IonCard>
+          <button className="btn primary big" onClick={() => void cashDrop()}>Submit cash-drop</button>
+        </div>
+      </section>
     </div>
   );
 }

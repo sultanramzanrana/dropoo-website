@@ -1,9 +1,9 @@
-# Dropoo Operations Ionic App
+# Dropoo Operations plain React (lightweight, Ionic removed 2026-12-20 for load) App
 
-Vendor + rider Ionic React app, split from the four-role prototype per locked hybrid route.
+Vendor + rider plain React (lightweight, Ionic removed 2026-12-20 for load) React app, split from the four-role prototype per locked hybrid route.
 
 Customer PWA is plain React in `../customer-pwa`.
-Admin dashboard will be responsive web, not Ionic.
+Admin dashboard will be responsive web, not plain React (lightweight, Ionic removed 2026-12-20 for load).
 Backend/API/database are shared from `../backend`.
 
 ## Run
@@ -38,7 +38,7 @@ npm run cap:sync
 - Production build passed.
 - Vendor chunk: 1.03 KB gzip. Rider chunk: 1.72 KB gzip.
 - Customer/Admin screen code is not present in this app.
-- Ionic core remains about 308 KB gzip, acceptable for repeated vendor/rider work use and Capacitor packaging, not for customer first-open acquisition.
+- plain React (lightweight, Ionic removed 2026-12-20 for load) core remains about 308 KB gzip, acceptable for repeated vendor/rider work use and Capacitor packaging, not for customer first-open acquisition.
 
 ## Backend wiring (2026-12-16)
 OTP login bar added. Vendor screen loads backend orders/ledger and open/close/ready actions; rider screen loads offers/earnings/profile and accept/pickup/delivered/cash-drop actions. Prototype fallback remains labelled without login/backend.

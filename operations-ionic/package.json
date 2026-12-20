@@ -1,5 +1,5 @@
 {
-  "name": "dropoo-operations-ionic",
+  "name": "dropoo-operations",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -7,19 +7,14 @@
     "dev": "vite --host 0.0.0.0",
     "build": "tsc && vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "cap:sync": "npm run build && npx cap sync",
     "build:vendor": "VITE_DROPOO_APP_ROLE=vendor tsc && VITE_DROPOO_APP_ROLE=vendor vite build",
     "build:rider": "VITE_DROPOO_APP_ROLE=rider tsc && VITE_DROPOO_APP_ROLE=rider vite build"
   },
   "dependencies": {
-    "@capacitor/core": "latest",
-    "@ionic/react": "latest",
-    "ionicons": "latest",
     "react": "latest",
     "react-dom": "latest"
   },
   "devDependencies": {
-    "@capacitor/cli": "latest",
     "@types/react": "latest",
     "@types/react-dom": "latest",
     "@vitejs/plugin-react": "latest",
