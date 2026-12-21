@@ -34,8 +34,9 @@ Vendor/rider load cut by about 77%. Remaining size is mostly React itself.
 - No Ionic string in vendor/rider built output; vendor build has no rider
   screen and rider build has no vendor screen.
 
-## White + blue + orange (2026-12-20)
-Sultan asked to try white, blue and orange. Recolored all panels and the
+## White + blue + orange — LOCKED (2026-12-20)
+Sultan locked white, blue and orange on 2026-12-20: this stays, do not
+change it. Recolored all panels and the
 landing page: white background, blue primary (#0b4f9c, deep #072f5f,
 bright #1473d1), orange accent/buttons (#f97316). Theme color, manifest
 and icons updated to blue/orange. No new assets or fonts; vendor and
@@ -67,3 +68,39 @@ Bundle gzip (JS+CSS, KiB), before -> after:
 
 Backend tests 60 pass, 0 fail; builds backend, customer, admin, vendor,
 rider 5/5 pass.
+
+## Footer / bottom nav buttons (2026-12-20)
+Sultan: footer buttons looked like plain text. Bottom nav is now a floating
+white pill bar; each item is a real button card (soft-blue background, border,
+shadow, 58px tap area, SVG icon + label). Active item is orange filled,
+pressed state blue. Admin sidebar links use the same pill-button treatment.
+White + blue + orange locked; panel load cap 75-80 KB gzip.
+
+## Dashboard workflow (2026-12-20, Bootstrap + WordPress pattern)
+Sidebar ordered by daily workflow: Dashboard, Orders, Vendors, Riders,
+Payouts (admin only), Disputes, Settings last. Topbar with order search,
+actionable alerts count and profile chip. KPI cards first; login notice only
+when signed out (actionable). Orders table: badge status, row action
+(Confirm COD), search/filter, pagination 5 per page. Role-based menu
+visibility is UI only; backend authorization stays real. Mobile: sidebar
+drawer + bottom nav real pill buttons. Vendor/rider already KPI hero first,
+then work queue, then money.
+
+## Quality inspection A-Z (2026-12-21)
+Checklist-first inspection of the existing build (no new app). Fixed defects:
+all gradients removed (solid white/blue/orange only), inline styles removed
+(admin login inputs, vendor/rider progress bars), landing page style block
+moved to docs/landing.css, small tap targets raised to 44px+ (btn-sm, chip,
+switch; bottom nav already 58px), global focus-visible outline, missing
+labels added (search, admin login, delivery code), empty states added
+(customer search no-match, empty cart). Automation gate added:
+tools/check_theme.py fails on inline style, style blocks, gradients,
+theme-copy drift, missing bottom-nav pill rules, localStorage use.
+Verified: theme check pass; backend tests 60 pass 0 fail; builds backend,
+customer, admin, vendor, rider 5/5; vendor build contains no rider screen
+and rider build contains no vendor screen; anchors resolve in every panel;
+role scope, ledger/payout honesty and distance pricing covered by backend
+tests. Bundle gzip JS+CSS: customer 77.4 KiB, admin 79.4 KiB, vendor
+75.5 KiB, rider 75.8 KiB (cap 75-80 KiB). GitHub update only; no
+Cloudflare deploy. Unconfirmed: real-device phone tap test by Sultan,
+live backend still older code until Sultan orders Cloudflare deploy.

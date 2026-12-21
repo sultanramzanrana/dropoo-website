@@ -8,7 +8,7 @@
 .brand small{opacity:.85}
 .pill{padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.16);font-size:13px;font-weight:800;white-space:nowrap}
 .card{padding:18px}
-.card.hero{background:linear-gradient(135deg,var(--blue),var(--blue2));color:#fff;border:0}
+.card.hero{background:var(--blue);color:#fff;border:0}
 .card.hero .muted,.card.hero .stat-grid span{color:rgba(255,255,255,.85)}
 .card h2{margin:2px 0 8px;font-size:24px;letter-spacing:-.02em}
 .eyebrow{margin:0;font-size:12px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--orange)}
@@ -20,7 +20,7 @@ label{display:grid;gap:6px;font-weight:800}
 input,.code-input{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:14px;background:#fff;color:var(--ink)}
 input:focus{outline:2px solid var(--orange);border-color:transparent}
 .actions{display:flex;gap:10px;margin-top:14px}
-.switch{border:0;border-radius:999px;padding:11px 20px;font-weight:900;background:#e5e7eb;color:#374151}
+.switch{border:0;border-radius:999px;min-height:44px;padding:11px 20px;font-weight:900;background:#e5e7eb;color:#374151}
 .switch.on{background:var(--orange);color:#fff}
 .toggle-row,.price-row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:10px 0;border-bottom:1px solid var(--line)}
 .card.hero .toggle-row{border-color:rgba(255,255,255,.2)}
@@ -42,3 +42,5 @@ input:focus{outline:2px solid var(--orange);border-color:transparent}
 .success-box{display:grid;gap:10px;margin-top:14px;padding:16px;border:1px solid #bfdbfe;border-radius:14px;background:#eff6ff}
 .screen-stack{display:grid;gap:14px}
 @media(max-width:560px){.fields{grid-template-columns:1fr}.row{align-items:flex-start}.btn{padding:13px 16px}}
+
+.bar-fill-90{width:90%}.bar-fill-20{width:20%}

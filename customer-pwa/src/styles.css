@@ -1,4 +1,4 @@
-body { margin: 0; background: linear-gradient(180deg, #ffffff 0%, #ffffff 38%, #f2f7ff 100%); }
+body { margin: 0; background: #f2f7ff; }
 .app-shell { width: min(1120px, 100%); margin: 0 auto; padding: 18px; }
 .topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 8px 0 18px; }
 .brand { display: flex; align-items: center; gap: 12px; }
@@ -9,7 +9,7 @@ body { margin: 0; background: linear-gradient(180deg, #ffffff 0%, #ffffff 38%, #
 .api-pill { padding: 8px 11px; border-radius: 999px; background: #e5e7eb; color: #374151; font-size: 13px; font-weight: 800; }
 .api-pill.online { background: #dbeafe; color: #1e40af; }
 .api-pill.fallback { background: #fef3c7; color: #92400e; }
-.hero { padding: clamp(24px, 6vw, 56px); border-radius: 30px; color: white; background: radial-gradient(circle at top right, rgba(249,115,22,.45), transparent 34%), linear-gradient(135deg, #0b4f9c, #1473d1 58%, #072f5f); box-shadow: 0 22px 48px rgba(11,79,156,.18); }
+.hero { padding: clamp(24px, 6vw, 56px); border-radius: 30px; color: white; background: #0b4f9c; box-shadow: 0 22px 48px rgba(11,79,156,.18); }
 .hero h1 { max-width: 760px; margin: 8px 0 14px; font-size: clamp(40px, 8vw, 76px); line-height: .98; letter-spacing: -.055em; }
 .hero p { max-width: 680px; line-height: 1.6; font-size: 18px; }
 .eyebrow { margin: 0; font-size: 12px; font-weight: 900; letter-spacing: .13em; text-transform: uppercase; opacity: .9; }
@@ -19,7 +19,7 @@ body { margin: 0; background: linear-gradient(180deg, #ffffff 0%, #ffffff 38%, #
 .toolbar { display: grid; gap: 12px; margin: 20px 0; }
 .vendor-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 18px; }
 .vendor-card, .checkout { border: 1px solid rgba(11,79,156,.1); border-radius: 26px; background: white; box-shadow: 0 14px 34px rgba(31,41,51,.08); overflow: hidden; }
-.vendor-banner { min-height: 104px; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 18px; color: white; background: linear-gradient(135deg, rgba(11,79,156,.96), rgba(255,143,0,.86)); }
+.vendor-banner { min-height: 104px; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 18px; color: white; background: #1473d1; }
 .vendor-banner span { font-size: 12px; font-weight: 900; letter-spacing: .11em; text-transform: uppercase; }
 .vendor-head { display: flex; justify-content: space-between; gap: 14px; }
 .vendor-head h2, .checkout h2 { margin: 0 0 6px; letter-spacing: -.03em; }
@@ -59,4 +59,4 @@ footer { padding: 24px 4px 34px; color: #5a6b7f; text-align: center; font-size: 
 .menu-list button{background:#f97316;border-color:#f97316;color:#fff;padding:11px 18px;font-size:16px}
 .price-row.total{font-size:26px}
 .primary{padding:18px;font-size:18px;background:#f97316}
-.vendor-banner{background:linear-gradient(135deg,#0b4f9c,#1473d1)}
+.vendor-banner{background:#0b4f9c}

@@ -77,7 +77,7 @@ export default function VendorScreen() {
             <div><strong>{ledgerNet !== null ? money(Math.round(ledgerNet / 100)) : 'Rs 16,560'}</strong><span>{ledgerNet !== null ? 'Ledger net' : 'Tomorrow payout (prototype)'}</span></div>
             <div><strong>4.9 ★</strong><span>Rating</span></div>
           </div>
-          <div className="bar"><span style={{width:"90%"}} /></div>
+          <div className="bar"><span className="bar-fill-90" /></div>
           <p className="muted">You are near the cap. The shop auto-pauses after 20 orders to protect quality.</p>
         </div>
       </section>

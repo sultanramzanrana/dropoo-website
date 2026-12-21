@@ -161,7 +161,7 @@ export default function RiderScreen() {
             <div className="success-box">
               <strong>Delivery step.</strong>
               <span> Verify the customer delivery code, then COD cash is recorded.</span>
-              <input value={deliveryOtp} onChange={(e) => setDeliveryOtp(e.target.value)} placeholder="Delivery OTP" inputMode="numeric" className="code-input" />
+              <input value={deliveryOtp} onChange={(e) => setDeliveryOtp(e.target.value)} placeholder="Delivery OTP" aria-label="Delivery code" inputMode="numeric" autoComplete="one-time-code" className="code-input" />
               <button className="btn primary big" onClick={() => void deliver()}>OTP verify · Delivered</button>
             </div>
           )}
@@ -176,7 +176,7 @@ export default function RiderScreen() {
         <div>
           <div className="price-row"><span>Cash in hand</span><strong>{cashInHand !== null ? money(Math.round(cashInHand / 100)) : 'Rs 1,958 (prototype)'}</strong></div>
           <div className="price-row"><span>Cash limit</span><span>Rs 10,000</span></div>
-          <div className="bar"><span style={{width:"20%"}} /></div>
+          <div className="bar"><span className="bar-fill-20" /></div>
           <p className="muted">You are within the limit. Cash-drop is verified at shift end, and any short or excess shows clearly in the ledger.</p>
           <button className="btn primary big" onClick={() => void cashDrop()}>Submit cash-drop</button>
         </div>

@@ -338,8 +338,8 @@ export default function App() {
           <p className="eyebrow">Admin login</p>
           <h2>{token ? 'Backend connected' : 'Login required for backend data'}</h2>
           <div className="row">
-            <span><input className="form-control" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin email" style={{ padding: 12, borderRadius: 12, border: '1px solid #cbd5e1', width: '100%' }} /></span>
-            <span><input className="form-control" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="password" style={{ padding: 12, borderRadius: 12, border: '1px solid #cbd5e1', width: '100%' }} /></span>
+            <span><input className="form-control" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin email" aria-label="Admin email" autoComplete="username" /></span>
+            <span><input className="form-control" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="password" aria-label="Admin password" autoComplete="current-password" /></span>
             <button className="btn btn-primary primary" onClick={() => void login()}>Login</button>
           </div>
           <p className="muted">{loginMessage} The dev password is set from the backend .env; production must use a hash.</p>

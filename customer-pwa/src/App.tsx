@@ -297,13 +297,14 @@ export default function App() {
       </section>
 
       <section className="toolbar" id="search" aria-label="Search and categories">
-        <input className="form-control" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search biryani, thali, bakery" />
+        <input className="form-control" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search biryani, thali, bakery" aria-label="Search food" />
         <div className="chip-row">
           {categories.map((item) => <button key={item} className={category === item ? 'chip active' : 'chip'} onClick={() => setCategory(item)}>{item}</button>)}
         </div>
       </section>
 
       <section className="row vendor-grid" id="menu">
+        {filtered.length === 0 && <p className="alert alert-info message" role="status">No vendor matches this search. Try another dish or category.</p>}
         {filtered.map((vendor) => (
           <div className="col-md-6 col-lg-4 mb-3" key={vendor.id}><article className="card vendor-card">
             <div className="vendor-banner"><span>{vendor.typeLabel}</span><strong>{vendor.publicArea}</strong></div>
@@ -368,6 +369,7 @@ export default function App() {
               () => setCartMessage('Location permission denied; delivery distance and final price need your location.'),
             );
           }}>{customerCoordinates ? 'Location set ✓' : 'Use my location for delivery price'}</button>
+          {cart.length === 0 && <p className="muted" role="status">Your cart is empty. Add an item from an approved vendor above.</p>}
           {cart.map((line) => <div className="price-row" key={`${line.vendorId}-${line.name}`}><span>{line.name} × {line.qty}</span><strong>{moneyFromRupees(line.price * line.qty)}</strong></div>)}
           <div className="price-row"><span>Service fee</span><span>{moneyFromPaisa(quote.serviceFeePaisa)}</span></div>
           <div className="price-row"><span>Delivery{distanceKm === null ? ' (location required)' : ` (${distanceKm.toFixed(2)} km)`}</span><span>{moneyFromPaisa(quote.deliveryFeePaisa)}</span></div>
