@@ -185,6 +185,22 @@ export default function App() {
     }
   };
 
+
+  const dailyReport = async () => {
+    if (!token) { setLoginMessage('Sign in as admin for the daily report. No report was downloaded.'); return; }
+    try {
+      const data = await api('/api/v1/admin/board');
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url; link.download = 'dropoo-daily-report.json'; link.click();
+      URL.revokeObjectURL(url);
+      setLoginMessage('Daily report downloaded from the production board API.');
+    } catch {
+      setLoginMessage('Daily report could not be loaded from the backend. Nothing was downloaded.');
+    }
+  };
+
   const confirmCod = async (order: Order) => {
     if (!token) { setLoginMessage('Sign in as admin to confirm COD. Nothing was confirmed.'); return; }
     try {
@@ -323,7 +339,7 @@ export default function App() {
             <h1>{roleViews[roleView].title}</h1>
             <p>{roleViews[roleView].scope}. Hierarchy: Admin &gt; Country &gt; City &gt; Manager &gt; Vendor/Rider/Customer. Login with MSR 4096 device and fingerprint where supported; high-risk actions require the 96 approval gate.</p>
           </div>
-          <button className="btn btn-primary primary">Daily report</button>
+          <button className="btn btn-primary primary" type="button" onClick={() => void dailyReport()}>Daily report</button>
         </header>
 
         <section className="stats-grid">

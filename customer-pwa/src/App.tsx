@@ -19,6 +19,7 @@ type CartLine = { vendorId: string; vendorName: string; vendorType: VendorType; 
 type Quote = { serviceFeePaisa: number; deliveryFeePaisa: number; salesTaxPaisa: number; salesTaxRateBps: number; withholdingTaxPaisa: number; totalPaisa: number; vendorNetPaisa: number; riderFloorPayPaisa: number };
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:4000';
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
 const categories = ['All', 'Home Kitchen', 'Meal Plan', 'Bakery'];
 
 const fallbackVendors: Vendor[] = [
@@ -120,10 +121,24 @@ export default function App() {
       .then((response) => response.ok ? response.json() : Promise.reject(new Error('API offline')))
       .then((data) => {
         setApiStatus('online');
-        if (Array.isArray(data.data)) setVendors((current) => current.map((v) => {
-          const live = data.data.find((x: any) => x.id === v.id);
-          return live ? { ...v, status: live.status, orderable: live.orderable === true, orderabilityMessage: live.orderability?.message, publicCoordinates: live.publicCoordinates ?? v.publicCoordinates } : v;
-        }));
+        if (Array.isArray(data.data)) {
+          setVendors((current) => current.map((v) => {
+            const live = data.data.find((x: any) => x.id === v.id);
+            return live ? { ...v, name: live.name ?? v.name, publicArea: live.publicArea ?? v.publicArea, status: live.status, orderable: live.orderable === true, orderabilityMessage: live.orderability?.message, publicCoordinates: live.publicCoordinates ?? v.publicCoordinates } : v;
+          }));
+          // Live menu per vendor (production panel-read API); prototype
+          // fallback items stay only when the API has no menu yet.
+          for (const live of data.data) {
+            fetch(`${API_URL}/api/v1/customer/vendors/${live.id}/menu`)
+              .then((r) => (r.ok ? r.json() : null))
+              .then((menu) => {
+                if (menu?.items?.length) setVendors((current) => current.map((v) => v.id === live.id
+                  ? { ...v, items: menu.items.map((i: any) => ({ name: i.name, price: Math.round(i.pricePaisa / 100), note: i.description ?? i.category ?? '' })) }
+                  : v));
+              })
+              .catch(() => undefined);
+          }
+        }
       })
       .catch(() => setApiStatus('fallback'));
   }, []);
@@ -282,6 +297,43 @@ export default function App() {
     setOtpMessage(response?.ok ? 'Dispute sent to the admin queue.' : 'Dispute did not go through; please check the backend.');
   };
 
+  async function googleLogin() {
+    if (!GOOGLE_CLIENT_ID) { setOtpMessage('Google login setup is pending; use the login code for now.'); return; }
+    try {
+      const w = window as any;
+      if (!w.google?.accounts?.id) {
+        await new Promise<void>((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = 'https://accounts.google.com/gsi/client';
+          script.onload = () => resolve();
+          script.onerror = () => reject(new Error('Google sign-in could not load.'));
+          document.head.appendChild(script);
+        });
+      }
+      w.google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: async (response: any) => {
+          const result = await fetch(`${API_URL}/api/v1/auth/google`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ idToken: response.credential, role: 'customer' }),
+          });
+          const data = await result.json().catch(() => ({}));
+          if (!result.ok || !data.accessToken) {
+            setOtpMessage(data?.error?.message ?? 'Google login failed. Please retry.');
+            return;
+          }
+          sessionStorage.setItem('dropoo_customer_token', data.accessToken);
+          setToken(data.accessToken);
+          setOtpMessage('Signed in with Google.');
+        },
+      });
+      w.google.accounts.id.prompt();
+    } catch (error) {
+      setOtpMessage(error instanceof Error ? error.message : 'Google login failed.');
+    }
+  }
+
+
   return (
     <main className="container app-shell" id="top">
       <header className="topbar">
@@ -329,9 +381,10 @@ export default function App() {
       <section className="card checkout" id="account">
         <div>
           <p className="eyebrow dark">Login · Zone</p>
-          <h2>{token ? 'Signed in' : 'Sign in with a login code'}</h2>
-          <p className="muted">Use the mobile number from checkout. The login code comes from the backend; in dev mode it appears in the backend console. The pilot will use Google/email login.</p>
+          <h2>{token ? 'Signed in' : 'Sign in with Google or a login code'}</h2>
+          <p className="muted">Google/email login is the pilot route. The login code below is the backup route; your mobile number is only for rider contact.</p>
           <div className="form-grid">
+            <button className="btn btn-primary primary w-100" type="button" disabled={!GOOGLE_CLIENT_ID} onClick={() => void googleLogin()}>{GOOGLE_CLIENT_ID ? 'Sign in with Google' : 'Google login setup pending'}</button>
             <button className="btn btn-primary primary w-100" type="button" onClick={() => void requestOtp()}>Send login code</button>
             <button className="btn btn-primary primary w-100" type="button" onClick={() => void checkZone()}>Check zone</button>
           </div>
