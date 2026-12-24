@@ -1,84 +1,104 @@
 import { useEffect, useState } from 'react';
-import { liveOrders } from '../data/mockData';
 import { money } from '../money';
 import { api, isAccountNotLinked, opsToken } from '../api';
 
+// Live PostgreSQL data only. No prototype/mock numbers: when signed out or
+// the backend fails, the screen shows empty states, never invented stats.
+// Optimistic updates always roll back on backend error.
 export default function VendorScreen() {
-  const [open, setOpen] = useState(true);
+  const [profile, setProfile] = useState<any>(null);
+  const [open, setOpen] = useState(false);
   const [ready, setReady] = useState<string[]>([]);
+  const [busy, setBusy] = useState<string[]>([]);
   const [backendOrders, setBackendOrders] = useState<any[] | null>(null);
+  const [ledger, setLedger] = useState<any[] | null>(null);
   const [ledgerNet, setLedgerNet] = useState<number | null>(null);
   const [branches, setBranches] = useState<any[] | null>(null);
   const [managers, setManagers] = useState<any[] | null>(null);
-  const [apiNote, setApiNote] = useState(opsToken() ? 'Loading backend orders…' : 'Prototype data — sign in with a login code for backend data.');
+  const [apiNote, setApiNote] = useState(opsToken() ? 'Loading live orders…' : 'Sign in with a linked login to load live data. Nothing is shown before sign-in.');
 
   const load = async () => {
     if (!opsToken()) return;
     try {
-      const orders = await api('/api/v1/vendor/orders');
+      const [prof, orders] = await Promise.all([api('/api/v1/vendor/profile'), api('/api/v1/vendor/orders')]);
+      setProfile(prof);
+      setOpen(Boolean(prof.isOpen));
       setBackendOrders(orders.data ?? []);
-      // Ledger/managers are owner-only (manager only if owner grants ledger).
-      try { const ledger = await api('/api/v1/vendor/ledger'); setLedgerNet(ledger.vendorNetPaisa ?? null); } catch { setLedgerNet(null); }
+      try { const l = await api('/api/v1/vendor/ledger'); setLedger(l.data ?? []); setLedgerNet(l.vendorNetPaisa ?? null); } catch { setLedger(null); setLedgerNet(null); }
       try { const b = await api('/api/v1/vendor/branches'); setBranches(b.data ?? []); } catch { setBranches(null); }
       try { const m = await api('/api/v1/vendor/managers'); setManagers(m.data ?? []); } catch { setManagers(null); }
-      setApiNote('Backend live data (dev store).');
+      setApiNote('Live data from the Dropoo database.');
     } catch (e) {
-      if (isAccountNotLinked(e)) {
-        // Fail-closed identity binding: no vendor record for this mobile, so
-        // show no orders at all instead of prototype data as if it were theirs.
-        setBackendOrders([]);
-        setLedgerNet(null);
-        setApiNote('Account not linked: this mobile is not linked to any vendor record. Ask the Dropoo admin to link your number to the vendor record, then sign in again.');
-      } else {
-        setApiNote(e instanceof Error ? `Backend error: ${e.message} — showing prototype data.` : 'Prototype data.');
-      }
+      setBackendOrders([]);
+      setLedger(null); setLedgerNet(null); setBranches(null); setManagers(null);
+      setApiNote(isAccountNotLinked(e)
+        ? 'Account not linked: this mobile is not linked to any vendor record. Ask the Dropoo admin to link your number, then sign in again.'
+        : `Backend error: ${e instanceof Error ? e.message : 'unavailable'} — no data shown.`);
     }
   };
   useEffect(() => { void load(); }, []);
 
   const toggleOpen = async (value: boolean) => {
-    setOpen(value);
-    if (opsToken()) {
-      try { await api(value ? '/api/v1/vendor/open' : '/api/v1/vendor/close', { method: 'POST', body: '{}' }); }
-      catch (e) {
-        if (isAccountNotLinked(e)) { setOpen(!value); setApiNote('Account not linked: the shop cannot open or close. Ask the Dropoo admin to link your number to the vendor record.'); }
-      }
+    if (!opsToken()) { setApiNote('Sign in first. The shop state was not changed.'); return; }
+    const previous = open;
+    setOpen(value); // optimistic
+    try {
+      const updated = await api(value ? '/api/v1/vendor/open' : '/api/v1/vendor/close', { method: 'POST', body: '{}' });
+      setOpen(Boolean(updated.isOpen ?? value));
+      setProfile((p: any) => (p ? { ...p, isOpen: Boolean(updated.isOpen ?? value) } : p));
+    } catch (e) {
+      setOpen(previous); // rollback
+      setApiNote(isAccountNotLinked(e)
+        ? 'Account not linked: the shop cannot open or close.'
+        : `Could not ${value ? 'open' : 'close'} the shop: ${e instanceof Error ? e.message : 'backend error'}. State rolled back.`);
     }
   };
+
   const markReady = async (order: any) => {
-    setReady((current) => [...current, order.id]);
-    if (opsToken() && backendOrders) {
-      try {
-        if (order.status === 'confirmed') await api(`/api/v1/vendor/orders/${order.id}/accept`, { method: 'POST', body: '{}' });
-        await api(`/api/v1/vendor/orders/${order.id}/ready`, { method: 'POST', body: '{}' });
-        await load();
-      } catch (e) { setApiNote(e instanceof Error ? e.message : 'Ready failed'); }
+    if (!opsToken() || !backendOrders) { setApiNote('Sign in first. Nothing was marked ready.'); return; }
+    if (busy.includes(order.id) || ready.includes(order.id)) return;
+    setBusy((c) => [...c, order.id]);
+    setReady((c) => [...c, order.id]); // optimistic
+    try {
+      if (order.status === 'confirmed') await api(`/api/v1/vendor/orders/${order.id}/accept`, { method: 'POST', body: '{}' });
+      await api(`/api/v1/vendor/orders/${order.id}/ready`, { method: 'POST', body: '{}' });
+      await load();
+    } catch (e) {
+      setReady((c) => c.filter((id) => id !== order.id)); // rollback
+      setApiNote(`Ready failed and was rolled back: ${e instanceof Error ? e.message : 'backend error'}`);
+    } finally {
+      setBusy((c) => c.filter((id) => id !== order.id));
     }
   };
-  const displayOrders = backendOrders
-    ? backendOrders.map((o) => ({ id: o.id, label: o.orderNumber, customerArea: o.customerArea, status: o.status, cod: Math.round((o.quote?.totalPaisa ?? 0) / 100), raw: o }))
-    : liveOrders.map((o) => ({ ...o, label: o.id, raw: o }));
+
+  const sum = (type: string) => (ledger ?? []).filter((e) => e.entryType === type).reduce((a, e) => a + e.amountPaisa, 0);
+  const commissionPct = profile?.commissionRateBps != null ? profile.commissionRateBps / 100 : null;
+  const cap = profile?.dailyOrderCap ?? null;
+  const today = profile?.ordersToday ?? null;
+  const capPct = cap && today != null ? Math.min(100, Math.round((today / cap) * 100)) : 0;
 
   return (
     <div className="screen-stack">
       <section className="card hero">
         <div className="card-head">
-          <p className="eyebrow">Vendor Panel · Home Kitchen</p>
-          <h2>Hadia's Kitchen</h2>
+          <p className="eyebrow">Vendor Panel{profile?.vendorType ? ` · ${String(profile.vendorType).replace(/_/g, ' ')}` : ''}</p>
+          <h2>{profile?.name ?? 'Vendor sign-in required'}</h2>
         </div>
         <div>
           <div className="toggle-row">
             <span>{open ? 'Shop is open' : 'Shop is closed'}</span>
-            <button className={open ? "switch on" : "switch"} aria-pressed={open} onClick={() => void toggleOpen(!open)}>{open ? "Open" : "Closed"}</button>
+            <button className={open ? 'switch on' : 'switch'} aria-pressed={open} onClick={() => void toggleOpen(!open)}>{open ? 'Open' : 'Closed'}</button>
           </div>
-          <p>Commission 8% · Next-day payout · Clear ledger for every order. The exact home address is never shown to customers.</p>
+          <p>{commissionPct != null ? `Commission ${commissionPct}% · ` : ''}Next-day payout · Clear ledger for every order. The exact home address is never shown to customers.</p>
           <div className="stat-grid">
-            <div><strong>18 / 20</strong><span>Daily cap</span></div>
-            <div><strong>{ledgerNet !== null ? money(Math.round(ledgerNet / 100)) : 'Rs 16,560'}</strong><span>{ledgerNet !== null ? 'Ledger net' : 'Tomorrow payout (prototype)'}</span></div>
-            <div><strong>4.9 ★</strong><span>Rating</span></div>
+            <div><strong>{today != null && cap != null ? `${today} / ${cap}` : '—'}</strong><span>Daily cap</span></div>
+            <div><strong>{ledgerNet !== null ? money(Math.round(ledgerNet / 100)) : '—'}</strong><span>Ledger net</span></div>
+            <div><strong>{profile?.rating ? `${profile.rating} ★` : '—'}</strong><span>Rating</span></div>
           </div>
-          <div className="bar"><span className="bar-fill-90" /></div>
-          <p className="muted">You are near the cap. The shop auto-pauses after 20 orders to protect quality.</p>
+          {cap != null && today != null && (<>
+            <div className="bar"><span className={`bar-fill-${Math.round(capPct / 10) * 10}`} /></div>
+            <p className="muted">{today >= cap ? 'Daily cap reached. The shop auto-pauses to protect quality.' : `${cap - today} orders left in today's cap.`}</p>
+          </>)}
         </div>
       </section>
 
@@ -88,12 +108,14 @@ export default function VendorScreen() {
           <h2>One owner, many branches, many managers</h2>
         </div>
         <div>
-          <p>The vendor is the restaurant owner. A manager is staff under the owner and sees only owner-granted branch(es). Other branches appear only if the owner grants all-branch access. A manager cannot change payouts, commission or ownership.</p>
-          <ul className="list">
-            {(branches ?? [{ id: 'j2', name: 'J2 Main Branch (prototype)', publicArea: 'J2 Johar Town' }, { id: 'g1', name: 'G1 Branch (prototype)', publicArea: 'G1 Johar Town' }]).map((b: any) => (
-              <li key={b.id} className="row"><div className="grow"><h2>{b.name}</h2><p>{b.publicArea}</p></div></li>
-            ))}
-          </ul>
+          <p>The vendor is the restaurant owner. A manager is staff under the owner and sees only owner-granted branch(es). A manager cannot change payouts, commission or ownership.</p>
+          {branches === null
+            ? <p className="muted">Branches load after sign-in.</p>
+            : branches.length === 0
+              ? <p className="muted">No branches on this account yet.</p>
+              : (<ul className="list">{branches.map((b: any) => (
+                  <li key={b.id} className="row"><div className="grow"><h2>{b.name}</h2><p>{b.publicArea} · {b.isOpen ? 'Open' : 'Closed'}</p></div></li>
+                ))}</ul>)}
           <p className="muted">{managers ? `Managers (owner view): ${managers.length}` : 'The manager list is visible to the owner only. The owner grants manager access with MSR 4096 approval.'}</p>
         </div>
       </section>
@@ -105,34 +127,37 @@ export default function VendorScreen() {
         </div>
         <div>
           <p className="muted">{apiNote}</p>
-          <ul className="list">
-            {displayOrders.map((order) => (
-              <li key={order.id} className="row">
-                
-                <div className="grow">
-                  <h2>{order.label} · {ready.includes(order.id) ? 'Ready for rider' : order.status}</h2>
-                  <p>{order.customerArea} · COD {money(order.cod)} · Prep timer 18 min</p>
-                </div>
-                <button className="btn primary" disabled={ready.includes(order.id)} onClick={() => void markReady(order.raw)}>
-                  {ready.includes(order.id) ? 'Ready ✓' : 'Ready'}
-                </button>
-              </li>
-            ))}
-          </ul>
+          {!backendOrders || backendOrders.length === 0
+            ? <p className="muted">No live orders right now.</p>
+            : (<ul className="list">{backendOrders.map((order) => (
+                <li key={order.id} className="row">
+                  <div className="grow">
+                    <h2>{order.orderNumber} · {ready.includes(order.id) ? 'Ready for rider' : order.status}</h2>
+                    <p>{order.customerArea} · COD {money(Math.round((order.quote?.totalPaisa ?? 0) / 100))}{profile?.preparationTimeMinutes ? ` · Prep ${profile.preparationTimeMinutes} min` : ''}</p>
+                  </div>
+                  <button className="btn primary" disabled={ready.includes(order.id) || busy.includes(order.id)} onClick={() => void markReady(order)}>
+                    {busy.includes(order.id) ? 'Sending…' : ready.includes(order.id) ? 'Ready ✓' : 'Ready'}
+                  </button>
+                </li>
+              ))}</ul>)}
         </div>
       </section>
 
       <section className="card" id="money">
         <div className="card-head">
-          <p className="eyebrow"> Per-order ledger</p>
+          <p className="eyebrow">Per-order ledger</p>
           <h2>Every rupee, clear</h2>
         </div>
         <div>
-          <div className="price-row"><span>Food sales</span><strong>Rs 18,000</strong></div>
-          <div className="price-row"><span>Commission 8%</span><span>- Rs 1,440</span></div>
-          <div className="price-row"><span>Forced discount</span><span>Rs 0</span></div>
-          <div className="price-row total-row"><span>Net payout</span><strong>Rs 16,560</strong></div>
-          <span className="badge"> Next-day payout scheduled</span>
+          {ledger === null
+            ? <p className="muted">Ledger loads after owner sign-in (managers need an owner grant).</p>
+            : (<>
+              <div className="price-row"><span>Food sales</span><strong>{money(Math.round(sum('gross_food_sales') / 100))}</strong></div>
+              <div className="price-row"><span>Commission{commissionPct != null ? ` ${commissionPct}%` : ''}</span><span>{money(Math.round(sum('vendor_commission') / 100))}</span></div>
+              <div className="price-row"><span>Forced discount</span><span>{money(0)}</span></div>
+              <div className="price-row total-row"><span>Net (ledger)</span><strong>{ledgerNet !== null ? money(Math.round(ledgerNet / 100)) : '—'}</strong></div>
+              <span className="badge">Next-day payout, paid only with a real payment reference</span>
+            </>)}
         </div>
       </section>
     </div>

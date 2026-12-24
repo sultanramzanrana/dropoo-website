@@ -43,4 +43,4 @@ input:focus{outline:2px solid var(--orange);border-color:transparent}
 .screen-stack{display:grid;gap:14px}
 @media(max-width:560px){.fields{grid-template-columns:1fr}.row{align-items:flex-start}.btn{padding:13px 16px}}
 
-.bar-fill-90{width:90%}.bar-fill-20{width:20%}
+.bar-fill-0{width:0%}.bar-fill-10{width:10%}.bar-fill-20{width:20%}.bar-fill-30{width:30%}.bar-fill-40{width:40%}.bar-fill-50{width:50%}.bar-fill-60{width:60%}.bar-fill-70{width:70%}.bar-fill-80{width:80%}.bar-fill-90{width:90%}.bar-fill-100{width:100%}

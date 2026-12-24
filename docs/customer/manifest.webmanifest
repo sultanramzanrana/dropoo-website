@@ -2,11 +2,11 @@
   "name": "Dropoo",
   "short_name": "Dropoo",
   "description": "Johar Town home food, meal plans and bakery pre-orders",
-  "start_url": "/",
+  "start_url": ".",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#0b4f9c",
   "icons": [
-    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
   ]
 }

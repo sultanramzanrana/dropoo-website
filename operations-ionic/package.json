@@ -7,8 +7,8 @@
     "dev": "vite --host 0.0.0.0",
     "build": "tsc && vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "build:vendor": "VITE_DROPOO_APP_ROLE=vendor tsc && VITE_DROPOO_APP_ROLE=vendor vite build",
-    "build:rider": "VITE_DROPOO_APP_ROLE=rider tsc && VITE_DROPOO_APP_ROLE=rider vite build"
+    "build:vendor": "VITE_DROPOO_APP_ROLE=vendor VITE_API_URL=https://dropoo-vendor-api.somber-stream.workers.dev tsc && VITE_DROPOO_APP_ROLE=vendor VITE_API_URL=https://dropoo-vendor-api.somber-stream.workers.dev vite build",
+    "build:rider": "VITE_DROPOO_APP_ROLE=rider VITE_API_URL=https://dropoo-rider-api.somber-stream.workers.dev tsc && VITE_DROPOO_APP_ROLE=rider VITE_API_URL=https://dropoo-rider-api.somber-stream.workers.dev vite build"
   },
   "dependencies": {
     "react": "latest",

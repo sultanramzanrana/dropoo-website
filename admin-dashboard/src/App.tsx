@@ -14,32 +14,10 @@ type Order = {
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:4000';
 const filters = ['All', 'confirmation_pending', 'preparing', 'rider_assigned', 'delivered'];
 
-const fallbackOrders: Order[] = [
-  { id: '1', orderNumber: 'DRP-1001', vendor: "Hadia's Kitchen", customerArea: 'J Block', status: 'preparing', total: 1169, riderPay: 150, cod: 1169 },
-  { id: '2', orderNumber: 'DRP-1002', vendor: 'Homely Bites', customerArea: 'H Block', status: 'rider_assigned', total: 789, riderPay: 120, cod: 789 },
-  { id: '3', orderNumber: 'DRP-1003', vendor: 'Crumbs The Bakers', customerArea: 'G Block', status: 'confirmation_pending', total: 1049, riderPay: 150, cod: 1049 },
-  { id: '4', orderNumber: 'DRP-1004', vendor: "Hadia's Kitchen", customerArea: 'Phase 2', status: 'delivered', total: 1469, riderPay: 180, cod: 1469 },
-];
+const fallbackOrders: Order[] = []; // live PostgreSQL only; no invented orders
 
-const stats = [
-  { label: 'Orders today', value: '37', note: 'Target 50/day by day 60' },
-  { label: 'On-time', value: '92%', note: 'Target 90%+' },
-  { label: 'Failed/refused', value: '2.7%', note: 'Target below 3%' },
-  { label: 'COD matched', value: '100%', note: 'Rs 42,380 / Rs 42,380' },
-];
 
-const cashDrops = [
-  { rider: 'Rider A', expected: 12480, dropped: 12480, status: 'Verified' },
-  { rider: 'Rider B', expected: 9860, dropped: 9860, status: 'Verified' },
-  { rider: 'Rider C', expected: 7540, dropped: 7540, status: 'Verified' },
-  { rider: 'Rider D', expected: 12500, dropped: 12500, status: 'Verified' },
-];
 
-const payouts = [
-  { vendor: "Hadia's Kitchen", sales: 18000, commission: 1440, withholding: 835, salesTax: 2995, net: 15725, status: 'Ready' },
-  { vendor: 'Homely Bites', sales: 14250, commission: 1140, net: 13110, status: 'Ready' },
-  { vendor: 'Crumbs The Bakers', sales: 9600, commission: 768, net: 8832, status: 'Ready' },
-];
 
 function money(value: number) {
   return `Rs ${value.toLocaleString('en-PK')}`;
@@ -89,10 +67,14 @@ export default function App() {
   });
   const [email, setEmail] = useState('admin@dropoo.local');
   const [password, setPassword] = useState('');
-  const [loginMessage, setLoginMessage] = useState(token ? 'Admin token saved.' : 'Sign in as admin for backend data; otherwise prototype data is shown.');
+  const [loginMessage, setLoginMessage] = useState(token ? 'Admin token saved.' : 'Sign in as admin for live backend data. Nothing is shown before sign-in.');
   const [backendPayouts, setBackendPayouts] = useState<any[] | null>(null);
   const [backendDisputes, setBackendDisputes] = useState<any[] | null>(null);
   const [backendVendors, setBackendVendors] = useState<any[] | null>(null);
+  const [backendRiders, setBackendRiders] = useState<any[] | null>(null);
+  const [msrApprover, setMsrApprover] = useState('');
+  const [msrToken, setMsrToken] = useState('');
+  const [disputeBusy, setDisputeBusy] = useState('');
   const [recon, setRecon] = useState<any[] | null>(null);
   const [dashboard, setDashboard] = useState<any>(null);
   const [roleView, setRoleView] = useState<RoleView>('admin');
@@ -114,7 +96,7 @@ export default function App() {
   const loadBackend = async (value = token) => {
     if (!value) { setApiStatus('fallback'); return; }
     try {
-      const [ordersData, dash, payoutData, disputeData, reconData, taxData, feeData, vendorData] = await Promise.all([
+      const [ordersData, dash, payoutData, disputeData, reconData, taxData, feeData, vendorData, riderData] = await Promise.all([
         api('/api/v1/admin/orders', {}, value),
         api('/api/v1/admin/dashboard', {}, value),
         api('/api/v1/admin/payouts', {}, value),
@@ -123,8 +105,9 @@ export default function App() {
         api('/api/v1/admin/tax-config', {}, value),
         api('/api/v1/admin/fee-rules', {}, value),
         api('/api/v1/admin/vendors', {}, value),
+        api('/api/v1/admin/riders', {}, value).catch(() => ({ data: [] })),
       ]);
-      setBackendVendors(vendorData.data ?? []);
+      setBackendVendors(vendorData.data ?? []); setBackendRiders(riderData.data ?? []);
       setTaxConfig(taxData.data); setRates(feeData.rates);
       if (taxData.data) setTaxForm({
         praCash: String(taxData.data.praRestaurantSalesTax.cashOrCodRateBps / 100),
@@ -212,6 +195,30 @@ export default function App() {
     }
   };
 
+  const decideDispute = async (dispute: any, action: 'propose' | 'approve' | 'reject') => {
+    if (!token) { setLoginMessage('Sign in as admin to decide a dispute. Nothing was changed.'); return; }
+    if (disputeBusy) return;
+    const reason = window.prompt(action === 'propose'
+      ? 'Maker step: reason for proposing this refund (a different checker must approve):'
+      : `Checker step: reason to ${action} this refund (maker and checker must differ; approved does not mean paid):`)?.trim();
+    if (!reason) { setLoginMessage('No reason entered; dispute was not changed.'); return; }
+    setDisputeBusy(dispute.id + action);
+    try {
+      const result = await api(`/api/v1/admin/disputes/${dispute.id}/decide`, {
+        method: 'POST',
+        headers: { ...(import.meta.env.DEV ? { 'x-msr96-approval': 'prototype-approved' } : (msrToken ? { 'x-msr96-approval': msrToken, 'x-msr96-approver': msrApprover } : {})) },
+        body: JSON.stringify({ action, reason, proposedAmountPaisa: dispute.requestedAmountPaisa }),
+      });
+      setMsrToken('');
+      setLoginMessage(action === 'propose'
+        ? 'Refund proposed (maker). A different admin must check and approve it.'
+        : `Dispute ${result.status}. ${result.note ?? ''}`);
+      await loadBackend();
+    } catch (error) {
+      setLoginMessage(error instanceof Error ? error.message : 'Dispute decision failed');
+    } finally { setDisputeBusy(''); }
+  };
+
   const setVendorStatus = async (vendor: any, status: string) => {
     if (!token) { setLoginMessage('Sign in as admin to approve or suspend a vendor.'); return; }
     if (!window.confirm(`MSR 4096 approval: setting vendor ${vendor.name} to ${status} is high-risk. Device and fingerprint are required. Production fails closed until real MSR 4096 is integrated; local dev uses the labelled prototype gate.`)) return;
@@ -275,14 +282,19 @@ export default function App() {
   };
 
   const displayStats = dashboard ? [
-    { label: 'Orders today', value: String(dashboard.ordersToday), note: 'Backend dev store' },
+    { label: 'Orders today', value: String(dashboard.ordersToday), note: 'Live database' },
     { label: 'Live orders', value: String(dashboard.liveOrders), note: `COD pending ${dashboard.codPending}` },
     { label: 'Failed/refused', value: `${dashboard.failedRefusedPct}%`, note: 'Target below 3%' },
     { label: 'Delivered', value: String(dashboard.delivered), note: `Contribution ${money(Math.round(dashboard.contributionEstimatePaisa / 100))}` },
-  ] : stats;
+  ] : [
+    { label: 'Orders today', value: '—', note: 'Sign in for live counts' },
+    { label: 'Live orders', value: '—', note: 'Sign in for live counts' },
+    { label: 'Failed/refused', value: '—', note: 'Target below 3%' },
+    { label: 'Delivered', value: '—', note: 'Sign in for live counts' },
+  ];
   const displayPayouts = backendPayouts
     ? backendPayouts.map((p) => ({ id: p.id, vendor: p.vendorId, sales: Math.round(p.grossFoodSalesPaisa / 100), commission: Math.round(p.commissionPaisa / 100), withholding: Math.round((p.withholdingTaxPaisa ?? 0) / 100), salesTax: Math.round((p.salesTaxCollectedPaisa ?? 0) / 100), net: Math.round(p.netPayoutPaisa / 100), status: p.status }))
-    : payouts;
+    : [];
 
   const visible = useMemo(
     () => orders.filter((order) => (filter === 'All' || order.status === filter)
@@ -321,7 +333,7 @@ export default function App() {
             </a>
           ))}
         </nav>
-        <p className={`api ${apiStatus}`}>{apiStatus === 'online' ? 'Backend online' : apiStatus === 'checking' ? 'Backend check…' : 'Prototype data'}</p>
+        <p className={`api ${apiStatus}`}>{apiStatus === 'online' ? 'Backend online' : apiStatus === 'checking' ? 'Backend check…' : 'Signed out'}</p>
       </aside>
       {drawer && <button className="drawer-backdrop" aria-label="Close menu" onClick={() => setDrawer(false)} />}
 
@@ -331,7 +343,7 @@ export default function App() {
           <input className="form-control top-search" value={search} placeholder="Search order, vendor, area"
             onChange={(e) => { setSearch(e.target.value); setPage(1); }} aria-label="Search orders" />
           <a className="bell" href="#orders" aria-label={`Action needed: ${actionCount}`}>Alerts{actionCount > 0 && <span className="bell-badge">{actionCount}</span>}</a>
-          <span className="profile-chip">{roleView === 'admin' ? 'Admin' : roleView === 'country' ? 'Country' : roleView === 'city' ? 'City' : 'Manager'} · {token ? 'Signed in' : 'Prototype'}</span>
+          <span className="profile-chip">{roleView === 'admin' ? 'Admin' : roleView === 'country' ? 'Country' : roleView === 'city' ? 'City' : 'Manager'} · {token ? 'Signed in' : 'Signed out'}</span>
         </div>
         <header className="page-head" id="dashboard">
           <div>
@@ -408,14 +420,14 @@ export default function App() {
           <article className="card panel" id="cod">
             <p className="eyebrow">COD reconciliation</p>
             <h2>Cash-drop match</h2>
-            {(recon ? recon.map((r) => ({ rider: r.riderId, expected: Math.round(r.expectedPaisa / 100), dropped: Math.round(r.droppedPaisa / 100), status: r.differencePaisa === 0 ? 'Matched' : 'Check' })) : cashDrops).map((drop) => (
+            {(recon ? recon.map((r) => ({ rider: r.riderId, expected: Math.round(r.expectedPaisa / 100), dropped: Math.round(r.droppedPaisa / 100), status: r.differencePaisa === 0 ? 'Matched' : 'Check' })) : []).map((drop) => (
               <div className="row" key={drop.rider}>
                 <span>{drop.rider}<small>Expected {money(drop.expected)}</small></span>
                 <strong>{money(drop.dropped)}</strong>
                 <span className="badge">{drop.status}</span>
               </div>
             ))}
-            <p className="muted">Any short or excess amount requires a reason in both the rider ledger and the admin audit.</p>
+            {!recon && <p className="muted">Sign in for live COD reconciliation.</p>}<p className="muted">Any short or excess amount requires a reason in both the rider ledger and the admin audit.</p>
           </article>
 
           {roleView === 'admin' && (<article className="card panel" id="payouts">
@@ -432,7 +444,7 @@ export default function App() {
                 </button>
               </div>
             ))}
-            <p className="muted">In backend mode, approve and mark-paid run with the MSR 4096 gate, an idempotency key and an audit log. In prototype mode this is local state only.</p>
+            <p className="muted">Approve and mark-paid run with the MSR 4096 gate, an idempotency key and an audit log. Paid only with a real payment reference.</p>
           </article>)}
         </section>
 
@@ -440,8 +452,8 @@ export default function App() {
           <article className="card panel" id="queues">
             <p className="eyebrow">Verification queues</p>
             <h2>Vendor / rider ready?</h2>
-            <div className="row"><span>Home kitchens<small>CNIC, kitchen photo, menu, payout account</small></span><strong>12 pending</strong></div>
-            <div className="row"><span>Riders<small>CNIC, licence, vehicle, guarantor</small></span><strong>6 pending</strong></div>
+            <div className="row"><span>Vendors not approved<small>CNIC, kitchen photo, menu, payout account</small></span><strong>{backendVendors ? backendVendors.filter((v) => v.status !== 'approved').length : '—'} pending</strong></div>
+            <div className="row"><span>Riders not approved<small>CNIC, licence, vehicle, guarantor</small></span><strong>{backendRiders ? backendRiders.filter((r) => r.status !== 'approved').length : '—'} pending</strong></div>
             <div className="row"><span>Approved vendors<small>Public launch gate: 10 ready · only an approved, open, active branch takes orders</small></span><strong>{backendVendors ? backendVendors.filter((v) => v.orderable).length : 0} orderable</strong></div>
             {(backendVendors ?? []).map((v) => (
               <div className="row" key={v.id}><span>{v.name}<small>{v.status} · {v.orderable ? 'orderable' : v.orderability?.message ?? 'not orderable'}</small></span>
@@ -456,13 +468,22 @@ export default function App() {
           <article className="card panel" id="disputes">
             <p className="eyebrow">Disputes / refunds</p>
             <h2>With photo evidence</h2>
+            <div className="row">
+              <span><input className="form-control" value={msrApprover} onChange={(e) => setMsrApprover(e.target.value)} placeholder="96 username" aria-label="MSR 4096 approver username" autoComplete="username" /></span>
+              <span><input className="form-control" value={msrToken} onChange={(e) => setMsrToken(e.target.value)} placeholder="Fresh 96 approval token (120s)" aria-label="MSR 4096 approval token" autoComplete="off" /></span>
+            </div>
+            <p className="muted">Maker proposes, a different checker approves or rejects. Every step needs MSR 4096 approval; without it the backend blocks the action. Approved does not mean paid.</p>
             {backendDisputes ? (backendDisputes.length ? backendDisputes.map((d) => (
-              <div className="row" key={d.id}><span>{d.issueType}<small>{d.orderId} · requested {money(Math.round(d.requestedAmountPaisa / 100))}</small></span><span className="badge badge-warning">{d.status}</span></div>
-            )) : <p className="muted">No disputes in the backend yet.</p>) : (<>
-            <div className="row"><span>Missing item<small>DRP-0998 · customer photo attached</small></span><span className="badge badge-warning">Review</span></div>
-            <div className="row"><span>Late delivery<small>DRP-0995 · rider delay reason pending</small></span><span className="badge badge-warning">Review</span></div>
-            <div className="row"><span>Quality issue<small>DRP-0991 · vendor response received</small></span><span className="badge">Decision</span></div>
-            </>)}
+              <div className="row" key={d.id}>
+                <span>{d.issueType}<small>{d.orderNumber ?? d.orderId} · requested {money(Math.round(d.requestedAmountPaisa / 100))}{d.makerActor ? ` · maker ${d.makerActor}` : ''}</small></span>
+                <span className="badge badge-warning">{d.status}</span>
+                {d.status === 'open' && <button className="btn btn-outline btn-sm small" disabled={!!disputeBusy} onClick={() => void decideDispute(d, 'propose')}>Propose refund (96)</button>}
+                {d.status === 'under_review' && (<>
+                  <button className="btn btn-outline btn-sm small" disabled={!!disputeBusy} onClick={() => void decideDispute(d, 'approve')}>Approve (96)</button>
+                  <button className="btn btn-outline btn-sm small" disabled={!!disputeBusy} onClick={() => void decideDispute(d, 'reject')}>Reject (96)</button>
+                </>)}
+              </div>
+            )) : <p className="muted">No disputes in the live database.</p>) : <p className="muted">Sign in for live disputes.</p>}
             <p className="muted">The refund approve or reject reason goes clearly to the customer, the vendor and the ledger.</p>
           </article>
         </section>
@@ -500,7 +521,7 @@ export default function App() {
               <div className="row"><span>Small restaurant / Meal plan</span><span><input className="form-control" value={ratesForm.smallRestaurant} onChange={(e) => setRatesForm({ ...ratesForm, smallRestaurant: e.target.value })} inputMode="decimal" /> <input className="form-control" value={ratesForm.mealPlan} onChange={(e) => setRatesForm({ ...ratesForm, mealPlan: e.target.value })} inputMode="decimal" /></span></div>
               <h3>Service fee</h3>
               <div className="row"><span>Fee % · min Rs · max Rs</span><span><input className="form-control" value={ratesForm.serviceFee} onChange={(e) => setRatesForm({ ...ratesForm, serviceFee: e.target.value })} inputMode="decimal" /> <input className="form-control" value={ratesForm.serviceMin} onChange={(e) => setRatesForm({ ...ratesForm, serviceMin: e.target.value })} inputMode="decimal" /> <input className="form-control" value={ratesForm.serviceMax} onChange={(e) => setRatesForm({ ...ratesForm, serviceMax: e.target.value })} inputMode="decimal" /></span></div>
-              <p className="muted">{rates ? 'Backend rates loaded.' : 'Showing prototype defaults.'} Saving asks for MSR 4096 approval.</p>
+              <p className="muted">{rates ? 'Backend rates loaded.' : 'Showing locked defaults until backend login.'} Saving asks for MSR 4096 approval.</p>
             </div>
           </div>
           <button className="btn btn-primary primary" onClick={() => void saveTaxRates()}>Save with MSR 4096 approval</button>

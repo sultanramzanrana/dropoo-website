@@ -90,10 +90,7 @@ export default function App() {
   const [query, setQuery] = useState('');
   const [nav, setNav] = useState('Home');
   const [category, setCategory] = useState('All');
-  const [cart, setCart] = useState<CartLine[]>([
-    { vendorId: 'hadia-kitchen', vendorName: "Hadia's Kitchen", vendorType: 'home_kitchen', name: 'Chicken Biryani', price: 450, qty: 2 },
-    { vendorId: 'hadia-kitchen', vendorName: "Hadia's Kitchen", vendorType: 'home_kitchen', name: 'Lentil and Rice Thali', price: 380, qty: 1 },
-  ]);
+  const [cart, setCart] = useState<CartLine[]>([]);
   const [customerCoordinates, setCustomerCoordinates] = useState<{ latitude: number; longitude: number } | null>(null);
   const [cartMessage, setCartMessage] = useState('');
   const [quote, setQuote] = useState<Quote>(() => localQuote(1280, null));
@@ -108,6 +105,8 @@ export default function App() {
   const [history, setHistory] = useState<any[]>([]);
   const [zoneMessage, setZoneMessage] = useState('');
   const [lastOrderId, setLastOrderId] = useState('');
+  const [msrToken, setMsrToken] = useState('');
+  const [msrApprover, setMsrApprover] = useState('');
 
   const foodTotal = cart.reduce((sum, line) => sum + line.price * line.qty, 0);
   const primaryVendor = cart[0];
@@ -122,10 +121,10 @@ export default function App() {
       .then((data) => {
         setApiStatus('online');
         if (Array.isArray(data.data)) {
-          setVendors((current) => current.map((v) => {
+          setVendors((current) => [...current.map((v) => {
             const live = data.data.find((x: any) => x.id === v.id);
             return live ? { ...v, name: live.name ?? v.name, publicArea: live.publicArea ?? v.publicArea, status: live.status, orderable: live.orderable === true, orderabilityMessage: live.orderability?.message, publicCoordinates: live.publicCoordinates ?? v.publicCoordinates } : v;
-          }));
+          }), ...data.data.filter((x: any) => !current.some((v) => v.id === x.id)).map((x: any) => ({ id: x.id, name: x.name, vendorType: x.vendorType || 'home_kitchen', publicArea: x.publicArea || 'Johar Town', publicBlock: x.publicBlock || '', rating: x.rating || 0, categories: x.categories || [], status: x.status, orderable: x.orderable === true, orderabilityMessage: x.orderability?.message, publicCoordinates: x.publicCoordinates, items: [] }))]);
           // Live menu per vendor (production panel-read API); prototype
           // fallback items stay only when the API has no menu yet.
           for (const live of data.data) {
@@ -199,7 +198,7 @@ export default function App() {
           // Prototype approval header is sent ONLY in local dev builds.
           // Production builds never send it; the backend gate fails closed
           // until real MSR 4096 device + fingerprint is integrated.
-          ...(import.meta.env.DEV ? { 'x-msr96-approval': 'prototype-approved' } : {}),
+          ...(import.meta.env.DEV ? { 'x-msr96-approval': 'prototype-approved' } : (msrToken ? { 'x-msr96-approval': msrToken, 'x-msr96-approver': msrApprover } : {})),
         },
         body: JSON.stringify({
           customerName: form.name,
@@ -213,7 +212,7 @@ export default function App() {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data?.error?.message ?? 'Order failed');
-      setOrderState('placed');
+      setOrderState('placed'); setCart([]); setMsrToken('');
       setLastOrderId(data.id ?? '');
       setOrderMessage(`${data.orderNumber} placed. Order confirmed after MSR 4096 payment approval; the kitchen starts cooking after in-app confirmation.${data.deliveryOtpDemo ? ` Demo delivery OTP: ${data.deliveryOtpDemo}` : ''}`);
       if (token) void loadHistory(token);
@@ -400,12 +399,13 @@ export default function App() {
               {history.map((order) => (
                 <div className="price-row" key={order.id}>
                   <span>{order.orderNumber} · {order.status}</span>
-                  <button type="button" onClick={() => void raiseDispute(order.id)}>Dispute</button>
+                  <button type="button" className="btn btn-sm" onClick={() => void raiseDispute(order.id)}>Dispute</button>
                 </div>
               ))}
             </div>
           )}
-          {lastOrderId && !history.length && <button type="button" onClick={() => void raiseDispute(lastOrderId)}>Dispute last order</button>}
+          {token && <button type="button" className="btn btn-sm" onClick={() => { sessionStorage.removeItem('dropoo_customer_token'); setToken(''); setHistory([]); }}>Sign out</button>}
+          {lastOrderId && !history.length && <button type="button" className="btn btn-sm" onClick={() => void raiseDispute(lastOrderId)}>Dispute last order</button>}
         </form>
       </section>
 
@@ -423,7 +423,8 @@ export default function App() {
             );
           }}>{customerCoordinates ? 'Location set ✓' : 'Use my location for delivery price'}</button>
           {cart.length === 0 && <p className="muted" role="status">Your cart is empty. Add an item from an approved vendor above.</p>}
-          {cart.map((line) => <div className="price-row" key={`${line.vendorId}-${line.name}`}><span>{line.name} × {line.qty}</span><strong>{moneyFromRupees(line.price * line.qty)}</strong></div>)}
+          {cart.map((line) => <div className="price-row" key={`${line.vendorId}-${line.name}`}><span>{line.name} × {line.qty}</span><strong>{moneyFromRupees(line.price * line.qty)}</strong><button type="button" className="btn btn-sm" aria-label={`Remove one ${line.name}`} onClick={() => setCart((c) => c.map((l) => l === line ? { ...l, qty: l.qty - 1 } : l).filter((l) => l.qty > 0))}>−</button></div>)}
+          {cart.length > 0 && <button type="button" className="btn btn-sm" onClick={() => setCart([])}>Clear cart</button>}
           <div className="price-row"><span>Service fee</span><span>{moneyFromPaisa(quote.serviceFeePaisa)}</span></div>
           <div className="price-row"><span>Delivery{distanceKm === null ? ' (location required)' : ` (${distanceKm.toFixed(2)} km)`}</span><span>{moneyFromPaisa(quote.deliveryFeePaisa)}</span></div>
           <div className="price-row"><span>PRA Punjab sales tax ({(quote.salesTaxRateBps ?? 1600) / 100}% COD)</span><span>{moneyFromPaisa(quote.salesTaxPaisa ?? 0)}</span></div>
@@ -442,9 +443,11 @@ export default function App() {
           {orderState === 'msr96' && (
             <div className="message" role="dialog" aria-label="MSR 4096 payment approval">
               <strong>MSR 4096 payment approval</strong>
-              <p>Device and fingerprint approval is required before final COD payment confirmation. Browsing, menu and cart stay easy; 96 applies only to payment confirmation. Production builds never simulate approval: the backend fails closed until the real 96 interface is integrated. Local dev builds use the labelled prototype gate.</p>
+              <p>Device and fingerprint approval is required before final COD payment confirmation. Browsing, menu and cart stay easy; 96 applies only to payment confirmation. Paste the fresh approval token from your 96 approval page (valid 120 seconds) with your 96 username. Without it the backend blocks the order, fail-closed.</p>
+              <label>96 username<input className="form-control" value={msrApprover} onChange={(event) => setMsrApprover(event.target.value)} autoComplete="username" /></label>
+              <label>Approval token<input className="form-control" value={msrToken} onChange={(event) => setMsrToken(event.target.value)} autoComplete="off" /></label>
               <button type="button" className="btn btn-primary primary w-100" onClick={() => void submitOrder()}>{import.meta.env.DEV ? 'Approve with device and fingerprint (prototype-dev)' : 'Approve with device and fingerprint'}</button>
-              <button type="button" onClick={() => setOrderState('idle')}>Cancel</button>
+              <button type="button" className="btn btn-sm" onClick={() => setOrderState('idle')}>Cancel</button>
             </div>
           )}
           {orderMessage && <p className={orderState === 'placed' ? 'message success' : 'message error'}>{orderMessage}</p>}
